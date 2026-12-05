@@ -12,6 +12,8 @@ from fastapi import FastAPI
 
 from app import timer
 from app.db import init_db
+from app.demo_data import seed_demo
+from app.staff_seed import seed_staff
 from app.security import LimitMiddleware
 from app.routers import alerts, guide, help, navigate, reports, staff, trips, voice
 
@@ -19,6 +21,8 @@ from app.routers import alerts, guide, help, navigate, reports, staff, trips, vo
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    seed_staff()  # partner-portal logins from STAFF_ACCOUNTS (Render has no shell)
+    seed_demo()  # fictional cases for the judges, only when DEMO_DATA=1
     task = asyncio.create_task(timer.run_forever())  # Check-in: SMS when a trip is overdue
     yield
     task.cancel()

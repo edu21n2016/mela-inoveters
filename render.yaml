@@ -41,3 +41,7 @@ services:
         sync: false
       - key: SECRET_KEY
         generateValue: true
+      - key: DEMO_DATA              # fictional cases in the partner portal for the judges; remove for a real release
+        value: "1"
+      - key: STAFF_ACCOUNTS         # partner logins made at start-up: username:partner:password;... (app/staff_seed.py)
+        sync: false
