@@ -1,18 +1,24 @@
+import Icon from './Icon.jsx';
+
 // A PIN box that shows dots: 4 needed, 2 more allowed. A real input sits invisibly on top,
 // so the phone's number keyboard, paste and screen readers all work normally.
-export default function PinField({ id, label, value, onChange, ok = '', autoFocus = false }) {
+// type="text" (drawn as dots) so the browser never offers to "save password" and sync her PIN.
+export default function PinField({ id, label, value, onChange, ok = '', hideLabel = false, autoFocus = false }) {
   return (
     <div className="pin-field">
-      <label htmlFor={id}>{label}</label>
-      <div className={ok ? 'pin-box pin-box--ok' : 'pin-box'}>
+      <label htmlFor={id} className={hideLabel ? 'visually-hidden' : undefined}>
+        {label}
+      </label>
+      <div className={ok ? 'pin-box ok' : 'pin-box'}>
         <input
           id={id}
-          className="pin-input"
+          className="pin-in"
           type="text"
           inputMode="numeric"
           pattern="[0-9]*"
           autoComplete="off"
           autoCorrect="off"
+          autoCapitalize="off"
           spellCheck={false}
           maxLength={6}
           autoFocus={autoFocus}
@@ -26,7 +32,11 @@ export default function PinField({ id, label, value, onChange, ok = '', autoFocu
           })}
         </span>
       </div>
-      {ok && <span className="pin-ok" role="status">✓ {ok}</span>}
+      {ok && (
+        <span className="pin-ok" role="status">
+          <Icon name="check" size={16} /> {ok}
+        </span>
+      )}
     </div>
   );
 }
