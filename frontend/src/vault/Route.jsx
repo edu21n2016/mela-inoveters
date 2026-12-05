@@ -195,20 +195,39 @@ function PlanForm({ s, lang, demo, pin, onPlanned, onDemo }) {
     setResults(null);
   }
 
+  // She typed a name but did not pick from the list: use the best match, closest to her first.
+  async function firstMatch(q, near) {
+    if (!q.trim()) return null;
+    const list = await searchPlaces(q.trim(), near, lang);
+    return list[0] ?? null;
+  }
+
   async function go(e) {
     e.preventDefault();
-    if (!toPlace) return setError(s.chooseDestination);
+    if (!toPlace && !toQ.trim()) return setError(s.chooseDestination);
     setBusy('route');
     setError('');
+    setResults(null);
     try {
-      let start = fromPlace?.at;
-      if (useHere) {
-        const here = await getLocation(8000);
-        if (!here) { setBusy(''); return setError(s.noLocationNow); }
-        start = [here.lng, here.lat];
-      } else if (!start) { setBusy(''); return setError(s.chooseDestination); }
-      const routes = await walkingRoutes(start, toPlace.at);
-      onPlanned({ from: { name: useHere ? s.myLocation : fromPlace.name, at: start }, to: toPlace, routes });
+      const here = await getLocation(useHere ? 8000 : 3000);
+      const near = here ? [here.lng, here.lat] : null;
+      if (useHere && !here) { setBusy(''); return setError(s.noLocationNow); }
+      let start = useHere ? near : fromPlace?.at;
+      let fromName = useHere ? s.myLocation : fromPlace?.name;
+      if (!useHere && !start) {
+        const f = await firstMatch(fromQ, near);
+        if (!f) { setBusy(''); return setError(s.noResults); }
+        setFromPlace(f); setFromQ(f.name);
+        start = f.at; fromName = f.name;
+      }
+      let dest = toPlace;
+      if (!dest) {
+        dest = await firstMatch(toQ, near);
+        if (!dest) { setBusy(''); return setError(s.noResults); }
+        setToPlace(dest); setToQ(dest.name);
+      }
+      const routes = await walkingRoutes(start, dest.at);
+      onPlanned({ from: { name: fromName, at: start }, to: dest, routes });
     } catch {
       setError(s.routeFailed);
     }
