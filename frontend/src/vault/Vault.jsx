@@ -126,8 +126,12 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
             <button type="button" className="ask-btn" onClick={() => setGuide(true)}>
               <Icon name="chat" size={18} /> {s.guideBtn}
             </button>
-            <button type="button" ref={gearRef} className="round" aria-label={s.settings} aria-expanded={showSettings} onClick={() => setShowSettings((v) => !v)}>
-              <Icon name="gear" size={22} />
+            {/* Looks like a language button (globe + her language), so she finds the language at once.
+                It opens Settings, where the language is chosen first. */}
+            <button type="button" ref={gearRef} className="round lang-round" aria-label={`${s.language} · ${s.settings}`}
+              aria-expanded={showSettings} onClick={() => setShowSettings((v) => !v)}>
+              <Icon name="globe" size={22} />
+              <span className="lang-badge" lang={lang}>{SHORT[lang] ?? lang.toUpperCase()}</span>
             </button>
             {/* Quick exit (FR-1.3): always visible, one tap back to the calculator */}
             <button type="button" className="round exit" aria-label={s.exit} onClick={onExit}>
@@ -138,21 +142,9 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
         <div className="page-head">
           <h1>{tab === 'records' ? greeting : s[current.title]}</h1>
           {tab === 'records' && (
-            <div className="sub-row">
-              <p className="sub">
-                <Icon name="lock" size={16} /> {s.lockedWithPin}
-              </p>
-              {/* Easy to find: one tap on Home changes the language (it is also in Settings). */}
-              <div className="lang-toggle" role="group" aria-label={s.language}>
-                <Icon name="globe" size={16} />
-                {Object.entries(LANGS).map(([code, v]) => (
-                  <button key={code} type="button" lang={code} aria-label={v.langName} aria-pressed={lang === code}
-                    className={lang === code ? 'on' : ''} onClick={() => onLang(code)}>
-                    {SHORT[code] ?? code.toUpperCase()}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <p className="sub">
+              <Icon name="lock" size={16} /> {s.lockedWithPin}
+            </p>
           )}
         </div>
 
