@@ -595,22 +595,22 @@ const TOPIC_DATA = [
       en: [
         'The emergency PIN is a second PIN you choose when you first set up Mela.',
         '• If someone forces you to open Mela, type it instead of your PIN.',
-        '• Mela opens an empty page and silently sends an alert.',
+        '• A simple period tracker (My Cycle) opens instead of Mela, and an alert is sent silently.',
       ],
       am: [
         'የአደጋ PIN መላን ሲያዘጋጁ የሚመርጡት ሁለተኛ PIN ነው።',
         '• አንድ ሰው መላን እንዲከፍቱ ቢያስገድድዎ፣ ከPIN ዎ ይልቅ ይህን ያስገቡ።',
-        '• መላ ባዶ ገጽ ይከፍታል እና በዝምታ ማንቂያ ይልካል።',
+        '• ቀላል የወር አበባ መከታተያ (My Cycle) ይከፍታል፤ በድብቅ ማስጠንቀቂያ ይልካል።',
       ],
       om: [
         'PIN balaa PIN lammaffaa yeroo jalqaba Mela qopheessitan filattani dha.',
         '• Namni tokko Mela akka bantan yoo isin dirqisiise, PIN keessan bakka buusuun kana galchaa.',
-        '• Mela fuula duwwaa bana, callisee akeekkachiisa erga.',
+        '• Hordoffiin laguu salphaan (My Cycle) bana; akeekkachiisni dhoksaan ergama.',
       ],
       ti: [
         'PIN ህጹጽ ኣብ መጀመርታ መላ ከተዳልዉ እንከለኹም እትመርጽዎ ካልኣይ PIN እዩ።',
         '• ሓደ ሰብ መላ ክትከፍቱ እንተገዲዱኩም፣ ኣብ ክንዲ PIN ናትኩም እዚ ኣእትዉ።',
-        '• መላ ባዶ ገጽ ትኸፍትን ብስቕታ መጠንቀቕታ ትልእኽን።',
+        '• ቀሊል መከታተሊ ጽግያት (My Cycle) ይኸፍት፤ ብሕቡእ ድማ መጠንቀቕታ ይሰድድ።',
       ],
     },
   },

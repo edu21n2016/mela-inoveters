@@ -1411,6 +1411,37 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; 
 .judge-sheet { max-width: 460px; text-align: left; background: rgba(255, 250, 243, 0.96); }
 .judge-sheet p { margin: 8px 0; }
 .judge-steps { margin: 8px 0 12px; padding-left: 22px; display: grid; gap: 10px; line-height: 1.45; }
+.judge-steps li strong { display: block; font-weight: 400; font-size: 17px; }
+.judge-steps li span { color: var(--stone); }
+.judge-steps kbd {
+  display: inline-block; min-width: 1.6em; padding: 0 6px; border-radius: 6px; text-align: center;
+  font: inherit; font-weight: 400; color: var(--ember); background: var(--glow); border: 1px solid rgba(154, 74, 0, 0.18);
+}
+.judge-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.judge-brand { display: flex; align-items: center; gap: 10px; }
+.judge-brand > span { display: grid; line-height: 1.2; }
+.judge-brand .wordmark { font-size: 22px; font-weight: 400; }
+.judge-brand small { font-size: 13px; color: var(--stone); }
+.judge-sheet h2 { font-size: 19px; font-weight: 400; margin: 4px 0 6px; }
+/* Easy to read: the calculator behind is dimmed and blurred, the card is solid (not see-through). */
+.judge-backdrop { background: rgba(28, 27, 26, 0.55) !important; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.judge-backdrop .judge-sheet {
+  background: #fff8ef !important; -webkit-backdrop-filter: none; backdrop-filter: none;
+  border: 1px solid #f1dfc6; box-shadow: none; padding: 22px;
+}
+.judge-steps { gap: 14px; }
+.judge-steps li span { display: block; color: #4a4642; font-size: 16px; }
+.judge-foot { font-size: 14px; color: #6b665f; margin: 4px 0 14px !important; }
+/* After "Got it": a small button to read the steps again (demo site only). */
+.judge-pill {
+  position: fixed; z-index: 40; left: 50%; transform: translateX(-50%);
+  top: calc(10px + env(safe-area-inset-top));
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px 0 8px;
+  border-radius: 999px; border: 1px solid rgba(154, 74, 0, 0.18);
+  background: rgba(255, 246, 234, 0.92); color: var(--ember); font-size: 14px;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.judge-pill:active { transform: translateX(-50%) scale(0.98); }
 
 /* Phones: pop-ups stay glass, but the page behind turns into soft colour, so only the
    pop-up's own text can be read. (On a phone the card covers the page's text directly.) */
@@ -1474,4 +1505,84 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; 
 .sheet.guide {
   background: linear-gradient(165deg, rgba(255, 249, 240, 0.94), rgba(255, 236, 212, 0.9));
   border-color: rgba(255, 255, 255, 0.9);
+}
+
+/* ---------- My Cycle (cycle/Cycle.jsx): what the emergency PIN opens ----------
+   Its own soft rose look, nothing from Mela. Rose glass cards (never white), light text, no heavy shadows. */
+.cy {
+  --rose: #e0607e; --rose-deep: #a8324f; --rose-soft: #fbe3ea; --lilac: #b9a6e8; --lilac-soft: #ece6fb;
+  --cy-ink: #3d2a33; --cy-muted: #7b6670; --cy-card: rgba(255, 240, 245, 0.78); --cy-line: rgba(168, 50, 79, 0.12);
+  min-height: 100%; max-width: 480px; margin: 0 auto;
+  padding: calc(14px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));
+  color: var(--cy-ink); font-weight: 400;
+}
+body:has(.cy) {
+  background:
+    radial-gradient(70vmax 50vmax at 0% -10%, #ffd3df 0%, transparent 60%),
+    radial-gradient(60vmax 50vmax at 110% 20%, #e6dcff 0%, transparent 62%),
+    #fff4f6;
+  background-attachment: fixed;
+}
+.cy p { margin: 0; }
+.cy-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.cy-brand { display: inline-flex; align-items: center; gap: 8px; font-size: 19px; font-weight: 400; color: var(--rose-deep); }
+.cy-lock {
+  width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  border: 1px solid var(--cy-line); background: var(--cy-card); color: var(--cy-muted);
+}
+.cy-hello { margin-bottom: 14px; }
+.cy-welcome { border: 0; background: none; padding: 0; font-size: 24px; font-weight: 400; color: var(--cy-ink); text-align: left; }
+.cy-name { display: flex; gap: 8px; }
+.cy-name input {
+  flex: 1; min-height: 44px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--cy-line); background: var(--cy-card);
+}
+.cy-name button, .cy-log {
+  min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--rose); color: #fff; font-weight: 400;
+}
+.cy-card {
+  background: var(--cy-card); border: 1px solid rgba(255, 255, 255, 0.7); border-radius: 22px; padding: 16px;
+  margin-bottom: 14px; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+.cy-today { display: flex; align-items: center; gap: 18px; }
+.cy-ring {
+  --p: 0.4; flex: none; width: 112px; height: 112px; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--rose) calc(var(--p) * 360deg), var(--rose-soft) 0);
+}
+.cy-ring > span {
+  width: 88px; height: 88px; border-radius: 50%; display: grid; place-content: center; text-align: center;
+  background: #fff6f8;
+}
+.cy-ring strong { font-size: 34px; font-weight: 400; line-height: 1; color: var(--rose-deep); }
+.cy-ring small { font-size: 13px; color: var(--cy-muted); }
+.cy-label { font-size: 13px; color: var(--cy-muted); }
+.cy-status { font-size: 20px; font-weight: 400; line-height: 1.3; margin: 2px 0 4px !important; }
+.cy-small { font-size: 13px; color: var(--cy-muted); }
+.cy-log { width: 100%; margin-bottom: 14px; min-height: 50px; font-size: 16px; }
+.cy-log:disabled { background: var(--rose-soft); color: var(--rose-deep); cursor: default; }
+.cy-month { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.cy-month strong { font-weight: 400; font-size: 17px; }
+.cy-month button {
+  width: 40px; height: 40px; border-radius: 50%; border: 0; background: transparent; font-size: 24px; color: var(--rose-deep);
+}
+.cy-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; margin-bottom: 10px; }
+.cy-wd { font-size: 12px; color: var(--cy-muted); padding-bottom: 2px; }
+.cy-day {
+  aspect-ratio: 1; min-height: 36px; border-radius: 50%; border: 0; background: transparent; padding: 0;
+  font-size: 15px; color: var(--cy-ink);
+}
+.cy-day:disabled { color: #a8979f; cursor: default; }
+.cy-day.period { background: var(--rose); color: #fff; }
+.cy-day.expected { background: var(--rose-soft); color: var(--rose-deep); outline: 1.5px dashed rgba(224, 96, 126, 0.6); outline-offset: -3px; }
+.cy-day.fertile { background: var(--lilac-soft); color: #4f3d8a; }
+.cy-day.is-today { box-shadow: inset 0 0 0 2px var(--rose-deep); }
+.cy-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--cy-muted); margin-bottom: 6px; }
+.cy-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.cy-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.cy-dot.period { background: var(--rose); }
+.cy-dot.expected { background: var(--rose-soft); border: 1.5px solid var(--rose); }
+.cy-dot.fertile { background: var(--lilac); }
+.cy-tip p:last-child { margin-top: 4px; line-height: 1.5; }
+.cy-foot { text-align: center; font-size: 13px; color: var(--cy-muted); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .cy-card { background: #fff0f4; }
 }

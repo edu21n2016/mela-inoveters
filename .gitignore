@@ -3,7 +3,9 @@ dist/
 .env
 .env.*
 !.env.example
+!frontend/.env.production
 __pycache__/
 .venv/
 .pytest_cache/
 *.db
+backend/data/

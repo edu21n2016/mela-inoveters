@@ -15,8 +15,8 @@ real app: a private place to keep evidence, report to EWLA (free legal aid), sen
 walk safer routes and set a Check-in timer.
 
 - Everything she saves is **encrypted on her phone**. Without her PIN, nobody can open it.
-- If someone forces her to open it, she types the **emergency PIN**. Mela opens an empty copy
-  that looks normal, and a silent alert goes out.
+- If someone forces her to open it, she types the **emergency PIN**. Instead of Mela, a simple period
+  tracker (**My Cycle**) opens, with no Mela in it, and a silent alert goes out.
 - Nothing is sent anywhere unless she asks for it (report, SOS, Check-in).
 - With no internet, anything she sends **waits on the phone** and goes out by itself later.
 
@@ -29,7 +29,7 @@ walk safer routes and set a Check-in timer.
 | **Calculator** | A real working calculator. It is the first screen and the "safe" screen. |
 | **First time** | Tap `+` three times, then `=`. She sets her PIN, an emergency PIN, the language, and gets a 16-digit recovery code to write down. |
 | **Open later** | Hold `+` for 1 second (or tap `+` three times quickly), type the PIN, press `=`. |
-| **Emergency PIN** | Opens an empty Mela that looks real, and sends a silent alert (`/api/alerts`). |
+| **Emergency PIN** | Opens **My Cycle**, a working period tracker (`cycle/`), and sends a silent alert (`/api/alerts`). Nothing from Mela is shown or touched. |
 | **Forgot PIN** | Type the 16-digit recovery code on the calculator. She sets a new PIN and keeps all her files. |
 | **Quick exit** | Tap the orange ✕, press Back, or shake the phone. Back to the calculator at once. |
 | **Auto lock** | Locks when the screen turns off or she switches apps. Every 3 minutes it asks for the PIN again (the rest of the screen is blurred). |

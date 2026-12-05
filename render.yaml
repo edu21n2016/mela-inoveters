@@ -1,0 +1,43 @@
+# Render blueprint for Mela's server. In Render: New → Blueprint → pick this repo → Apply.
+# Secrets marked sync: false are typed in Render's dashboard, never in git.
+services:
+  - type: web
+    name: mela-inoveters-api
+    runtime: python
+    plan: free
+    branch: main
+    # Deploy a push to main only when the GitHub tests pass (.github/workflows/tests.yml):
+    # a broken push never replaces the running server. Vercel still deploys the app on every push.
+    autoDeployTrigger: checksPass
+    rootDir: backend
+    # Redeploy only when server files change (frontend and docs pushes never touch the server).
+    buildFilter:
+      paths:
+        - backend/**
+    buildCommand: pip install -r requirements.txt
+    # --no-access-log: the access log would write URLs like /api/places/search?q=<where she goes>.
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-access-log
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: SMS_MODE
+        value: gateway
+      - key: SMS_DAILY_LIMIT        # the link is public: at most this many SMS per day (protects the airtime)
+        value: "10"
+      - key: POLICE_SMS_LANG
+        value: am
+      - key: SMS_GATEWAY_URL        # the SMS app's Cloud Server: https://api.sms-gate.app/3rdparty/v1/messages
+        sync: false
+      - key: SMS_GATEWAY_USER
+        sync: false
+      - key: SMS_GATEWAY_PASSWORD
+        sync: false
+      - key: SMS_GATEWAY_SIM
+        sync: false
+      - key: POLICE_ALERT_PHONE     # DEMO: a team member's phone, never the real police
+        sync: false
+      - key: VOICE_SECRET           # shared with the 731 call service; empty = 731 webhooks refused
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
