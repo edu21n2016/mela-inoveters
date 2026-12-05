@@ -3,7 +3,8 @@
 // number when one is listed.
 // PRIVACY: we send only a rounded area (about 1 km), never her exact place. Distances are worked
 // out on this phone with her exact location.
-// TODO(backend step): ask Mela's server instead, and add the partner places the team checks.
+// First through Mela's server (backend/app/routers/help.py), so OpenStreetMap never sees her phone;
+// only if our server cannot answer does the phone ask OpenStreetMap (Nominatim) itself.
 import { metres } from './places.js';
 
 const SEARCH = 'https://nominatim.openstreetmap.org/search';
@@ -34,6 +35,28 @@ export async function nearbyPlaces(here, lang = 'en', { signal, onUpdate } = {})
   const cacheKey = `${lng},${lat},${lang}`;
   const kept = cache.get(cacheKey);
   if (kept && Date.now() - kept.at < KEEP_MS) return nearestFirst(kept.list, here);
+
+  // Mela's server: one request for every kind of place.
+  try {
+    const ctrl = new AbortController();
+    const stop = () => ctrl.abort();
+    signal?.addEventListener('abort', stop);
+    const timer = setTimeout(stop, 12_000);
+    const res = await fetch(`/api/help/nearby?lat=${lat}&lng=${lng}&lang=${lang}`, { cache: 'no-store', signal: ctrl.signal })
+      .finally(() => { clearTimeout(timer); signal?.removeEventListener('abort', stop); });
+    if (res.ok) {
+      const { places } = await res.json();
+      if (Array.isArray(places) && places.length) {
+        cache.set(cacheKey, { at: Date.now(), list: places });
+        const list = nearestFirst(places, here);
+        onUpdate?.(list);
+        return list;
+      }
+    }
+  } catch (e) {
+    if (signal?.aborted) throw new DOMException('aborted', 'AbortError');
+    // our server is unreachable: ask OpenStreetMap below
+  }
 
   const found = new Map();
   let ok = 0;
