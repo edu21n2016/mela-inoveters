@@ -7,25 +7,12 @@ export default function RecoveryCode({ s, code }) {
   return (
     <div className="rec-code-box">
       <p className="rec-code" aria-label={code.split('').join(' ')}>
-        {formatCode(code)
-          .split(' ')
-          .map((group, i) => (
-            <span key={i}>{group}</span>
-          ))}
+        {formatCode(code).split(' ').map((g, i) => <span key={i}>{g}</span>)}
       </p>
       <ul className="rec-points">
-        <li>
-          <Icon name="note" size={18} />
-          <span>{s.recKeep}</span>
-        </li>
-        <li>
-          <Icon name="lock" size={18} />
-          <span>{s.recOnce}</span>
-        </li>
-        <li>
-          <Icon name="plus" size={18} />
-          <span>{s.recHowTo}</span>
-        </li>
+        <li><Icon name="note" size={18} /><span>{s.recKeep}</span></li>
+        <li><Icon name="lock" size={18} /><span>{s.recOnce}</span></li>
+        <li><Icon name="plus" size={18} /><span>{s.recHowTo}</span></li>
       </ul>
     </div>
   );

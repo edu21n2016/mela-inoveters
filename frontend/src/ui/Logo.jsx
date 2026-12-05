@@ -1,5 +1,5 @@
 // Mela mark: an open door (መላ = a way out) with a lit candle inside.
-// Shown ONLY inside the private screens, never on the calculator.
+// Shown ONLY inside the private screens (locked files, PIN sheet), never on the calculator.
 export default function Logo({ size = 48, className = '' }) {
   return (
     <svg className={`logo ${className}`} width={size} height={size} viewBox="96 110 208 236" aria-hidden="true" focusable="false">
