@@ -30,6 +30,9 @@ const TABS = [
 
 // The hidden area behind the calculator ("vault" = safe box).
 // `decoy` = opened with the emergency PIN: looks the same, shows nothing, saves and sends nothing.
+// Short names for the language toggle on Home; the full name is read out by screen readers.
+const SHORT = { en: 'EN', am: 'አማ', om: 'OM', ti: 'ትግ' };
+
 export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit, onKeepAwake }) {
   const s = t(lang);
   const sNow = useRef(s); // latest language, for messages from long-running work (SOS)
@@ -139,11 +142,16 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
               <p className="sub">
                 <Icon name="lock" size={16} /> {s.lockedWithPin}
               </p>
-              {/* Easy to find: the language is also in Settings, but many would not look there. */}
-              <button type="button" className="lang-btn" aria-label={s.language} aria-expanded={showSettings}
-                onClick={() => setShowSettings(true)}>
-                <Icon name="globe" size={16} /> {LANGS[lang]?.langName}
-              </button>
+              {/* Easy to find: one tap on Home changes the language (it is also in Settings). */}
+              <div className="lang-toggle" role="group" aria-label={s.language}>
+                <Icon name="globe" size={16} />
+                {Object.entries(LANGS).map(([code, v]) => (
+                  <button key={code} type="button" lang={code} aria-label={v.langName} aria-pressed={lang === code}
+                    className={lang === code ? 'on' : ''} onClick={() => onLang(code)}>
+                    {SHORT[code] ?? code.toUpperCase()}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
         </div>

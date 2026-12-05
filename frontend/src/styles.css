@@ -1613,3 +1613,17 @@ body:has(.cy) {
 .lang-btn:active { transform: scale(0.98); }
 .settings-lang { display: grid; gap: 8px; margin-bottom: 6px; }
 .settings-lang .lang-chip { font-weight: 500; }
+
+/* One-tap language toggle on Home: EN | አማ | OM | ትግ, the chosen one in our orange. */
+.lang-toggle {
+  display: inline-flex; align-items: center; gap: 2px; padding: 3px 4px 3px 10px;
+  border-radius: 999px; border: 1px solid rgba(242, 157, 56, 0.55); background: rgba(255, 243, 228, 0.9);
+  color: var(--ember);
+}
+.lang-toggle > svg { margin-right: 4px; flex: none; }
+.lang-toggle button {
+  min-width: 40px; min-height: 34px; padding: 0 10px; border: 0; border-radius: 999px;
+  background: transparent; color: var(--ember); font-size: 0.92rem; font-weight: 500;
+}
+.lang-toggle button.on { background: linear-gradient(170deg, #f7b25e, var(--flame)); color: #2b1a08; }
+.lang-toggle button:focus-visible { outline: 2px solid var(--ember); outline-offset: 1px; }
