@@ -28,9 +28,9 @@ def test_sos_is_saved_and_one_sms_is_printed(client):
     assert row["lat"] == 9.0108
     assert row["lng"] == 38.7613
     assert len(sms.sent) == 1
-    assert sms.sent[0][0] == "0911000000"
-    assert "SOS" in sms.sent[0][1]
-    assert "9.01080, 38.76130" in sms.sent[0][1]
+    assert sms.sent[0]["phone"] == "0911000000"
+    assert "SOS" in sms.sent[0]["text"]
+    assert "9.01080, 38.76130" in sms.sent[0]["text"]
 
 
 def test_the_same_sos_twice_is_still_one_row_and_one_sms(client):
@@ -64,8 +64,8 @@ def test_emergency_pin_is_saved_like_sos(client):
     assert row["source"] == "duress_pin"
     assert row["lat"] is None
     assert len(sms.sent) == 1
-    assert "emergency PIN" in sms.sent[0][1]
-    assert "Location unknown" in sms.sent[0][1]
+    assert "emergency PIN" in sms.sent[0]["text"]
+    assert "Location unknown" in sms.sent[0]["text"]
 
 
 def test_a_broken_note_is_refused(client):

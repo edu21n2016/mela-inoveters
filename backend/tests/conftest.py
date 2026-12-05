@@ -25,7 +25,7 @@ def client(tmp_path, monkeypatch):
         files_dir=tmp_path / "files",
     )
     monkeypatch.setattr(config, "settings", test_settings)
-    for mod in ("app.db", "app.sms", "app.security"):
+    for mod in ("app.db", "app.sms", "app.security", "app.checkin", "app.routers.trips"):
         monkeypatch.setattr(f"{mod}.settings", test_settings)
     sms.sent.clear()
 

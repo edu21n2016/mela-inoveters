@@ -67,7 +67,7 @@ CREATE TABLE IF NOT EXISTS trips (
     started_at    TEXT,
     deadline_at   TEXT,
     last_lat REAL, last_lng REAL, last_at TEXT,
-    status        TEXT NOT NULL DEFAULT 'active',  -- active | cancelled | alerted
+    status        TEXT NOT NULL DEFAULT 'active',  -- active | cancelled | alerted | safe (checked in after the alert)
     alerted_at    TEXT
 );
 
@@ -93,6 +93,11 @@ CREATE TABLE IF NOT EXISTS audit (
     action    TEXT NOT NULL,            -- e.g. view_report, download_file
     target_id TEXT,
     at        TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sms_count (
+    day   TEXT PRIMARY KEY,                 -- YYYY-MM-DD (UTC): how many SMS went out that day (no numbers, no text)
+    sent  INTEGER NOT NULL DEFAULT 0
 );
 
 -- Append-only police workflow record. It stores accountable process facts; the narrative reason

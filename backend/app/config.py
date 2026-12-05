@@ -17,9 +17,13 @@ def _path(name: str, default: str) -> Path:
 @dataclass(frozen=True)
 class Settings:
     sms_mode: str = os.getenv("SMS_MODE", "console")  # console | gateway
-    sms_gateway_url: str = os.getenv("SMS_GATEWAY_URL", "")
+    # SMS_MODE=gateway: "SMS Gateway for Android" (github.com/capcom6/android-sms-gateway) on a phone with a SIM.
+    sms_gateway_url: str = os.getenv("SMS_GATEWAY_URL", "")  # e.g. http://192.168.1.20:8080/message
     sms_gateway_user: str = os.getenv("SMS_GATEWAY_USER", "")
     sms_gateway_password: str = os.getenv("SMS_GATEWAY_PASSWORD", "")
+    sms_gateway_sim: str = os.getenv("SMS_GATEWAY_SIM", "")  # 1 or 2 = which SIM sends (dual-SIM); empty = phone default
+    sms_daily_limit: int = int(os.getenv("SMS_DAILY_LIMIT", "0") or 0)  # 0 = no limit; a public demo should set one
+    police_sms_lang: str = os.getenv("POLICE_SMS_LANG", "am")  # en | am | om | ti: language of the police SMS
     police_alert_phone: str = os.getenv("POLICE_ALERT_PHONE", "")
     secret_key: str = os.getenv("SECRET_KEY", "")
     db_path: Path = _path("DB_PATH", "data/mela.db")
