@@ -153,6 +153,15 @@ export default function Route({ s, lang, onKeepAwake }) {
   );
 }
 
+// True when she (or the phone) has turned location off for Mela, so the message can say so.
+async function locationBlocked() {
+  try {
+    return (await navigator.permissions?.query({ name: 'geolocation' }))?.state === 'denied';
+  } catch {
+    return false;
+  }
+}
+
 // "Where are you going?": from her location (or a place she searches) to a place she searches.
 function PlanForm({ s, lang, demo, pin, onPlanned, onDemo }) {
   const [useHere, setUseHere] = useState(true);
@@ -184,7 +193,7 @@ function PlanForm({ s, lang, demo, pin, onPlanned, onDemo }) {
       if (list.length === 0) setError(s.noResults);
       setResults({ field, list });
     } catch {
-      setError(s.searchFailed);
+      setError(navigator.onLine === false ? s.routeOffline : s.searchFailed);
     }
     setBusy('');
   }
@@ -211,7 +220,7 @@ function PlanForm({ s, lang, demo, pin, onPlanned, onDemo }) {
     try {
       const here = await getLocation(useHere ? 8000 : 3000);
       const near = here ? [here.lng, here.lat] : null;
-      if (useHere && !here) { setBusy(''); return setError(s.noLocationNow); }
+      if (useHere && !here) { setBusy(''); return setError((await locationBlocked()) ? s.locationOff : s.noLocationNow); }
       let start = useHere ? near : fromPlace?.at;
       let fromName = useHere ? s.myLocation : fromPlace?.name;
       if (!useHere && !start) {
@@ -228,8 +237,10 @@ function PlanForm({ s, lang, demo, pin, onPlanned, onDemo }) {
       }
       const routes = await walkingRoutes(start, dest.at);
       onPlanned({ from: { name: fromName, at: start }, to: dest, routes });
-    } catch {
-      setError(s.routeFailed);
+    } catch (err) {
+      // The real reason: the map service found no path (too far, across water…), or it was not reachable.
+      const noPath = [400, 404].includes(err?.status) || /NoRoute|NoSegment/i.test(err?.message || '');
+      setError(noPath ? s.routeFailed : s.routeOffline);
     }
     setBusy('');
     return undefined;
