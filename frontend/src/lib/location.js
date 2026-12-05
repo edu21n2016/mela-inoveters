@@ -1,4 +1,4 @@
-// Best-effort GPS: gives null instead of failing, so saving evidence never waits on location.
+// Best-effort GPS: resolves to null instead of failing, so capture never blocks on location.
 export function getLocation(timeoutMs = 5000) {
   return new Promise((resolve) => {
     if (!navigator.geolocation) return resolve(null);

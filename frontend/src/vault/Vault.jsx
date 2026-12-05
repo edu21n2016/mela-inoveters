@@ -5,27 +5,19 @@ import { loadAll } from '../lib/evidence.js';
 import { getMeta, setMeta } from '../lib/db.js';
 import Icon from '../ui/Icon.jsx';
 import Logo from '../ui/Logo.jsx';
-import Guide from '../ui/Guide.jsx';
 import RecoverySettings from '../ui/RecoverySettings.jsx';
 import Records from './Records.jsx';
 import Report from './Report.jsx';
-import SafeTrip from './SafeTrip.jsx';
-import Help from './Help.jsx';
-import Route from './Route.jsx';
 import Relock from './Relock.jsx';
 import { SosBanner } from '../ui/SosButton.jsx';
 import { startSos, onSosSaved } from '../lib/sos.js';
 import { flushReports } from '../lib/reports.js';
-import { getTrip, syncTrip } from '../lib/trips.js';
 
 const RECHECK_MS = 3 * 60_000; // ask the PIN again every 3 minutes, even while she is using Mela
 
 const TABS = [
   { id: 'records', icon: 'home', label: 'tabHome', title: 'vaultTitle' },
   { id: 'report', icon: 'send', label: 'tabReport', title: 'reportTitle' },
-  { id: 'route', icon: 'route', label: 'tabRoute', title: 'routeTitle' },
-  { id: 'trip', icon: 'car', label: 'tabTrip', title: 'tripTitle' },
-  { id: 'help', icon: 'help', label: 'tabHelp', title: 'helpTitle' },
 ];
 
 // The hidden area behind the calculator ("vault" = safe box).
@@ -37,7 +29,6 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
   const [tab, setTab] = useState('records');
   const [items, setItems] = useState([]); // kept evidence, decrypted in memory only while open
   const [showSettings, setShowSettings] = useState(false);
-  const [guide, setGuide] = useState(false); // "Ask Mela" app guide (prototype)
   const [useLocation, setUseLocation] = useState(true);
   const [toast, setToast] = useState('');
   const [showTip, setShowTip] = useState(firstRun);
@@ -57,7 +48,6 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
   }, [onKeepAwake]);
   const recordsBusy = useCallback((on) => setBusy('capture', on), [setBusy]);
   const settingsBusy = useCallback((on) => setBusy('recovery', on), [setBusy]);
-  const routeAwake = useCallback((on) => onKeepAwake?.('route', on), [onKeepAwake]);
 
   useEffect(() => {
     const due = () => {
@@ -80,7 +70,6 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
     // Reports and a Check-in waiting for internet go out now, and again when the internet returns.
     const retry = () => {
       flushReports(cryptoKey).catch(() => {});
-      getTrip(cryptoKey).then((trip) => syncTrip(cryptoKey, trip)).catch(() => {});
     };
     retry();
     window.addEventListener('online', retry);
@@ -117,9 +106,6 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
         <header className="topbar">
           <span className="brand"><Logo size={30} /><span className="wordmark">Mela</span></span>
           <div className="bar-actions">
-            <button type="button" className="ask-btn" onClick={() => setGuide(true)}>
-              <Icon name="chat" size={18} /> {s.guideBtn}
-            </button>
             <button type="button" ref={gearRef} className="round" aria-label={s.settings} aria-expanded={showSettings} onClick={() => setShowSettings((v) => !v)}>
               <Icon name="gear" size={22} />
             </button>
@@ -146,7 +132,6 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
           </div>
         )}
 
-        {guide && <Guide s={s} lang={lang} onClose={() => setGuide(false)} />}
 
         {showSettings && (
           <section className="group form">
@@ -183,9 +168,6 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
         <div key={tab} className="screen-in">
         {tab === 'records' && <Records {...shared} items={items} setItems={setItems} useLocation={useLocation} unlocked={filesUnlocked} onUnlock={() => setFilesUnlocked(true)} onBusy={recordsBusy} onSos={sos} />}
         {tab === 'report' && <Report {...shared} items={items} />}
-        {tab === 'route' && <Route {...shared} onKeepAwake={routeAwake} />}
-        {tab === 'trip' && <SafeTrip {...shared} />}
-        {tab === 'help' && <Help {...shared} />}
         </div>
       </main>
 
