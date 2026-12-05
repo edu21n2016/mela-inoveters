@@ -239,6 +239,9 @@ def update_report(
     with connect() as db:
         row = db.execute("SELECT * FROM reports WHERE id = ?", (report_id,)).fetchone()
         _require_receiver(row, staff["partner"])
+        # A closed legal report is terminal: an accidental/replayed request cannot reopen it.
+        if row["status"] == "closed" and body.status != "closed":
+            raise HTTPException(status_code=409, detail="A closed report cannot be reopened")
         db.execute("UPDATE reports SET status = ? WHERE id = ?", (body.status, report_id))
         db.execute(
             "INSERT INTO report_events (report_id, staff_id, status, note, created_at) VALUES (?, ?, ?, ?, ?)",
@@ -308,6 +311,7 @@ def _alert_json(row: sqlite3.Row) -> dict:
 def _report_summary(row: sqlite3.Row) -> dict:
     return {
         "id": row["id"], "caseCode": row["case_code"], "receivers": _json_list(row["receivers"]),
+        "alertId": row["alert_id"],
         "status": row["status"], "createdAt": row["created_at"],
     }
 

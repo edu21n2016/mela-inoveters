@@ -184,3 +184,188 @@ def test_police_report_access_matches_the_frontend_receiver_selection(client):
     assert saved["status"] == "accepted"
     assert len(history) == 1
     assert dict(history[0]) == {"staff_id": police_id, "status": "accepted", "note": "Assigned for review."}
+
+def test_ewla_and_police_queues_follow_each_report_receiver_selection(client):
+    """EWLA and police each receive only reports explicitly addressed to them."""
+    police_id, _ = _staff("police", "scope")
+    ewla_id, _ = _staff("ewla", "scope")
+    ids = {
+        "ewla": f"ewla-only-{uuid.uuid4()}",
+        "police": f"police-only-{uuid.uuid4()}",
+        "shared": f"shared-{uuid.uuid4()}",
+    }
+    for key, receivers in (("ewla", ["ewla"]), ("police", ["police"]), ("shared", ["ewla", "police"])):
+        response = client.post("/api/reports", json={
+            "id": ids[key],
+            "createdAt": "2026-12-05T09:40:00Z",
+            "receivers": receivers,
+            "description": "Fictional receiver-scope case",
+            "items": [],
+            "contact": None,
+            "deviceId": "fictional-device",
+        })
+        assert response.status_code == 200
+
+    police_queue = client.get("/api/staff/reports?status=all", headers=_auth(police_id, "police"))
+    ewla_queue = client.get("/api/staff/reports?status=all", headers=_auth(ewla_id, "ewla"))
+    assert police_queue.status_code == ewla_queue.status_code == 200
+    police_ids = {report["id"] for report in police_queue.json()["reports"]}
+    ewla_ids = {report["id"] for report in ewla_queue.json()["reports"]}
+    assert ids["police"] in police_ids and ids["shared"] in police_ids
+    assert ids["ewla"] not in police_ids
+    assert ids["ewla"] in ewla_ids and ids["shared"] in ewla_ids
+    assert ids["police"] not in ewla_ids
+
+
+def test_closed_report_cannot_be_reopened_by_a_partner(client):
+    """Partner workflow preserves terminal closure instead of silently reopening a case."""
+    police_id, _ = _staff("police", "terminal")
+    report_id = f"closed-report-{uuid.uuid4()}"
+    client.post("/api/reports", json={
+        "id": report_id,
+        "createdAt": "2026-12-05T09:40:00Z",
+        "receivers": ["police"],
+        "description": "Fictional closed case",
+        "items": [],
+        "deviceId": "fictional-device",
+    })
+    headers = _auth(police_id, "police")
+    closed = client.patch(
+        f"/api/staff/reports/{report_id}",
+        headers=headers,
+        json={"status": "closed", "note": "Review complete."},
+    )
+    assert closed.status_code == 200
+    reopened = client.patch(
+        f"/api/staff/reports/{report_id}",
+        headers=headers,
+        json={"status": "accepted", "note": "Accidental reopen attempt."},
+    )
+    assert reopened.status_code == 409
+def test_ewla_receives_and_processes_a_survivor_selected_submission_end_to_end(client):
+    """Exercise the complete report-to-EWLA workflow over the real API routes.
+
+    The survivor sends only evidence selected for formal submission. EWLA authenticates, reads
+    only the report addressed to it, downloads a hash-verified file, and records handling actions.
+    """
+    ewla_id, ewla_username = _staff("ewla", "end-to-end")
+    police_id, _ = _staff("police", "end-to-end")
+    report_id = f"ewla-e2e-{uuid.uuid4()}"
+    item_id = f"ewla-evidence-{uuid.uuid4()}"
+    evidence = b"fictional, consented report attachment"
+    digest = hashlib.sha256(evidence).hexdigest()
+
+    # This is the survivor app's report contract. An EWLA-only receiver selection is the consent
+    # boundary: the API must not make it visible to police staff.
+    submitted = client.post("/api/reports", json={
+        "id": report_id,
+        "createdAt": "2026-12-05T10:15:00Z",
+        "receivers": ["ewla"],
+        "description": "Fictional incident summary selected for EWLA review.",
+        "items": [{
+            "id": item_id,
+            "type": "audio",
+            "mime": "audio/webm",
+            "note": "",
+            "capturedAt": "2026-12-05T10:10:00Z",
+            "timeZone": "Africa/Addis_Ababa",
+            "location": {"lat": 9.03, "lng": 38.74, "accuracy": 18},
+            "sha256": digest,
+            "size": len(evidence),
+            "imported": None,
+        }],
+        "contact": {
+            "method": "call",
+            "phone": "0911000042",
+            "safeTime": "14:00-16:00",
+            "visitDate": "",
+            "codeWord": "clinic",
+        },
+        "alertId": None,
+        "deviceId": "fictional-survivor-device",
+        "status": "waiting",
+        "caseCode": None,
+    })
+    assert submitted.status_code == 200
+    case_code = submitted.json()["caseCode"]
+
+    # Staff login returns a role-bound bearer token; it never uses survivor credentials or PINs.
+    login = client.post("/api/staff/login", json={
+        "username": ewla_username,
+        "password": "correct-horse-battery",
+    })
+    assert login.status_code == 200
+    assert login.json()["partner"] == "ewla"
+    ewla_headers = {"Authorization": f"Bearer {login.json()['token']}"}
+
+    # The new report arrives in EWLA's queue and the detail response includes safe-contact
+    # instructions so staff can plan a discreet response rather than calling at an unsafe time.
+    queue = client.get("/api/staff/reports?status=new", headers=ewla_headers)
+    assert queue.status_code == 200
+    queued = next(row for row in queue.json()["reports"] if row["id"] == report_id)
+    assert queued["caseCode"] == case_code
+    assert queued["receivers"] == ["ewla"]
+
+    detail = client.get(f"/api/staff/reports/{report_id}", headers=ewla_headers)
+    assert detail.status_code == 200
+    data = detail.json()
+    assert data["description"] == "Fictional incident summary selected for EWLA review."
+    assert data["contact"]["safeTime"] == "14:00-16:00"
+    assert data["contact"]["codeWord"] == "clinic"
+    assert data["items"][0]["sha256"] == digest
+    assert data["items"][0]["location"]["accuracy"] == 18.0
+
+    # The raw bytes are sent as a separate request. The server checks the seal before EWLA can
+    # download them; a corrupted transfer is refused and does not become the stored evidence.
+    upload_path = f"/api/reports/{report_id}/files/{item_id}"
+    assert client.post(
+        upload_path,
+        content=evidence,
+        headers={"Content-Type": "audio/webm"},
+    ).status_code == 200
+    assert client.get(
+        f"/api/staff/files/{item_id}",
+        headers=ewla_headers,
+    ).content == evidence
+    corrupted = client.post(
+        upload_path,
+        content=evidence + b"tampered",
+        headers={"Content-Type": "audio/webm"},
+    )
+    assert corrupted.status_code == 400
+
+    # The police partner cannot read a report whose receiver list contains EWLA only.
+    police_headers = _auth(police_id, "police")
+    assert client.get(
+        f"/api/staff/reports/{report_id}",
+        headers=police_headers,
+    ).status_code == 404
+    assert client.get(
+        f"/api/staff/files/{item_id}",
+        headers=police_headers,
+    ).status_code == 404
+
+    accepted = client.patch(
+        f"/api/staff/reports/{report_id}",
+        headers=ewla_headers,
+        json={"status": "accepted", "note": "EWLA counselor assigned for safe-time follow-up."},
+    )
+    assert accepted.status_code == 200
+    closed = client.patch(
+        f"/api/staff/reports/{report_id}",
+        headers=ewla_headers,
+        json={"status": "closed", "note": "Fictional review completed."},
+    )
+    assert closed.status_code == 200
+
+    history = client.get(f"/api/staff/reports/{report_id}", headers=ewla_headers)
+    assert history.status_code == 200
+    assert history.json()["status"] == "closed"
+    assert [event["status"] for event in history.json()["handlingHistory"]] == ["accepted", "closed"]
+    with connect() as db:
+        audit_actions = {
+            row["action"] for row in db.execute(
+                "SELECT action FROM audit WHERE staff_id = ?", (ewla_id,)
+            )
+        }
+    assert {"list_report", "view_report", "download_file", "report_accepted", "report_closed"} <= audit_actions

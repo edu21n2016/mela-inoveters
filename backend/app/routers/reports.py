@@ -25,8 +25,8 @@ def create_report(body: ReportIn):
     """
     if len(set(body.receivers)) != len(body.receivers):
         raise HTTPException(status_code=422, detail="Duplicate receiver")
-    case_code = _case_code(body.id)
     with connect() as db:
+        case_code = _case_code(body.id, db)
         created = insert_once(db, "reports", {
             "id": body.id, "case_code": case_code, "receivers": json.dumps(body.receivers),
             "description": body.description,
@@ -98,7 +98,17 @@ async def upload_file(report_id: str, item_id: str, request: Request):
     return {}
 
 
-def _case_code(report_id: str) -> str:
-    """Create a repeatable short reference; it is for lookup, not an authentication secret."""
-    number = int(hashlib.sha256(report_id.encode("utf-8")).hexdigest()[:8], 16) % 10000
-    return f"MEL-{number:04d}"
+def _case_code(report_id: str, db) -> str:
+    """Return a stable short reference, resolving the rare four-digit collision safely.
+
+    The code is a display/lookup reference, never an authentication secret. The database unique
+    constraint is still the final guard; this probe avoids turning an unrelated collision into a
+    failed survivor submission.
+    """
+    seed = int(hashlib.sha256(report_id.encode("utf-8")).hexdigest()[:8], 16) % 10000
+    for offset in range(10000):
+        candidate = f"MEL-{(seed + offset) % 10000:04d}"
+        occupied = db.execute("SELECT id FROM reports WHERE case_code = ?", (candidate,)).fetchone()
+        if occupied is None or occupied["id"] == report_id:
+            return candidate
+    raise HTTPException(status_code=503, detail="No report reference is available")
