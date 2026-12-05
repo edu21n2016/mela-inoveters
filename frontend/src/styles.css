@@ -14,6 +14,9 @@
   --flame: #f29d38;
   --flame-press: #f7c46e;
   --ember: #9a4a00;
+  --glow: #fff1de;
+  --danger: #c62828;
+  --good: #1e7a46;
   font-family: 'Atkinson Hyperlegible', 'Noto Sans Ethiopic', system-ui, sans-serif;
   font-size: 16px;
   line-height: 1.5;
@@ -101,3 +104,117 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .calc-key--num:active,
 .calc-key--fn:active { background: #d4d1cc; }
 .calc-key--op:active { background: var(--flame-press); }
+.calc-key.holding { background: var(--flame-press); }
+
+/* ---------- Private screens ---------- */
+
+h1 { font-size: 30px; line-height: 1.15; margin: 0; }
+h2 { font-size: 17px; margin: 0 0 6px; }
+p { margin: 0 0 8px; }
+
+.gate,
+.panel {
+  position: relative;
+  min-height: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: calc(28px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom));
+}
+
+.gate-head { margin: 24px 0 20px; }
+.gate-head p { color: var(--stone); font-size: 17px; margin-top: 8px; }
+
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--white);
+}
+
+.tip { color: var(--stone); font-size: 15px; margin: 0; }
+
+.close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--white);
+  font-size: 18px;
+}
+.gate > .close { position: absolute; top: calc(16px + env(safe-area-inset-top)); right: 16px; }
+
+.primary {
+  min-height: 52px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--flame);
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+}
+.primary:disabled { opacity: 0.6; }
+
+.error { color: var(--danger); font-weight: 700; margin: 0; }
+
+/* PIN box with dots */
+.pin-field { display: flex; flex-direction: column; gap: 8px; }
+.pin-field label { font-weight: 700; }
+.pin-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 56px;
+  padding: 0 16px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--mist);
+}
+.pin-box:focus-within { border-color: var(--flame); }
+.pin-box--ok { border-color: var(--good); }
+.pin-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  font-size: 16px; /* stops iPhone zooming in */
+}
+.pin-dots { display: flex; gap: 14px; }
+.dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--stone); }
+.dot.on { background: var(--ink); border-color: var(--ink); }
+.dot.next { border-color: var(--flame); }
+.dot.extra { border-style: dashed; opacity: 0.5; }
+.pin-ok { color: var(--good); font-size: 15px; font-weight: 700; }
+
+/* Emergency PIN */
+.sos-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--glow);
+}
+.sos-box p { margin: 0; font-size: 15px; }
+
+/* Recovery code */
+.code {
+  margin: 0;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--mist);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.points { margin: 0; padding-left: 20px; color: var(--stone); }
+.points li { margin-bottom: 6px; }
