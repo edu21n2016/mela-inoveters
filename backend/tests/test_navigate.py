@@ -8,6 +8,14 @@ NOMINATIM = [
     {"display_name": "Piassa, Arada, Addis Ababa, Ethiopia", "lon": "38.7526", "lat": "9.0351"},  # same place twice
     {"display_name": "Piassa Bus Stop, Gulele, Addis Ababa", "lon": "38.7500", "lat": "9.0400"},
 ]
+PHOTON = {"features": [
+    {"properties": {"name": "Piassa", "street": "Haile Selassie Street", "city": "Addis Ababa", "countrycode": "ET"},
+     "geometry": {"coordinates": [38.7549, 9.0346]}},
+    {"properties": {"name": "Piassa", "street": "Haile Selassie Street", "city": "Addis Ababa", "countrycode": "ET"},
+     "geometry": {"coordinates": [38.7550, 9.0347]}},  # same place twice
+    {"properties": {"name": "Piassa Hotel", "city": "Nairobi", "countrycode": "KE"},
+     "geometry": {"coordinates": [36.8, -1.3]}},  # not in Ethiopia: dropped
+]}
 OSRM = {
     "code": "Ok",
     "routes": [{
@@ -29,22 +37,35 @@ def fake(monkeypatch):
 
     async def _get(url, params=None):
         calls.append((url, params))
-        return OSRM if "routed-foot" in url else NOMINATIM
+        if "routed-foot" in url:
+            return OSRM
+        return PHOTON if "photon" in url else NOMINATIM
 
     monkeypatch.setattr(navigate, "_get", _get)
     monkeypatch.setattr(navigate, "_last_search", 0.0)
     return calls
 
 
-def test_search_returns_simple_places_without_duplicates(client, fake):
+def test_search_uses_photon_and_keeps_only_ethiopia(client, fake):
     r = client.get("/api/places/search", params={"q": "Piassa", "lat": 9.0123, "lng": 38.7634, "lang": "am"})
     assert r.status_code == 200
+    assert r.json()["places"] == [{"name": "Piassa", "detail": "Haile Selassie Street, Addis Ababa", "at": [38.7549, 9.0346]}]
+    url, params = fake[0]
+    assert "photon" in url
+    assert (params["lat"], params["lon"]) == ("9.01", "38.76")  # her position rounded to about 1 km
+
+
+def test_search_falls_back_to_nominatim(client, fake, monkeypatch):
+    async def no_photon(*a):
+        return []
+    monkeypatch.setattr(navigate, "_photon", no_photon)
+    r = client.get("/api/places/search", params={"q": "Piassa", "lat": 9.0123, "lng": 38.7634, "lang": "am"})
     places = r.json()["places"]
     assert places[0] == {"name": "Piassa", "detail": "Arada, Addis Ababa", "at": [38.7525, 9.035]}
     assert len(places) == 2
     params = fake[0][1]
     assert params["countrycodes"] == "et" and params["accept-language"] == "am,en"
-    assert params["viewbox"] == "38.51,9.26,39.01,8.76"  # her position rounded to about 1 km
+    assert params["viewbox"] == "38.51,9.26,39.01,8.76"
 
 
 def test_same_search_is_cached(client, fake):

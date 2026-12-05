@@ -4,7 +4,8 @@ Owner: Edi (docs/BACKEND.md §3.7).
 GET /api/places/search?q=Piassa&lat=9.01&lng=38.76&lang=am  → [{name, detail, at: [lng, lat]}]
 GET /api/routes/walk?from=38.76,9.01&to=38.75,9.03          → {routes: [{distance, geometry, legs}]}
 
-Nominatim (search) and the OSRM foot router see only our server: not her phone, not her IP.
+Photon (search; Nominatim as the backup) and the OSRM foot router see only our server: not her phone, not her IP.
+Photon first because Nominatim refuses many cloud servers (Render got errors from it).
 Never log q, from or to: together they say where she lives and goes.
 Nominatim's rule for free use: at most 1 request a second, with a User-Agent that names the app.
 Answers are kept in memory for 10 minutes, so the same search is not sent twice.
@@ -18,6 +19,8 @@ from fastapi import APIRouter, HTTPException, Query
 router = APIRouter(tags=["Navigate"])
 
 SEARCH_URL = "https://nominatim.openstreetmap.org/search"
+PHOTON_URL = "https://photon.komoot.io/api/"
+ETHIOPIA_BBOX = "32.9,3.4,48.0,14.9"  # lon/lat box around Ethiopia
 ROUTE_URL = "https://routing.openstreetmap.de/routed-foot/route/v1/foot"
 HEADERS = {"User-Agent": "Mela-safety-app/0.1 (hackathon demo)"}
 TIMEOUT = httpx.Timeout(12.0)
@@ -92,6 +95,45 @@ async def search_places(
     if (hit := _cached(key)) is not None:
         return hit
 
+    try:
+        places = await _photon(q.strip(), lat, lng)
+    except HTTPException:
+        places = []
+    if not places:  # Photon down or found nothing: ask Nominatim
+        places = await _nominatim(params)
+    result = {"places": places[:6]}
+    _remember(key, result)
+    return result
+
+
+def _unique(places: list[dict]) -> list[dict]:
+    seen, out = set(), []
+    for p in places:
+        k = f"{p['name']}|{p['detail']}"
+        if p["name"] and k not in seen:
+            seen.add(k)
+            out.append(p)
+    return out
+
+
+async def _photon(q: str, lat: float | None, lng: float | None) -> list[dict]:
+    params = {"q": q, "limit": "10", "bbox": ETHIOPIA_BBOX}
+    if lat is not None and lng is not None:
+        params.update(lat=f"{lat:.2f}", lon=f"{lng:.2f}")  # about 1 km: ranks nearby places first
+    raw = await _get(PHOTON_URL, params)
+    places = []
+    for f in (raw.get("features", []) if isinstance(raw, dict) else []):
+        pr, xy = f.get("properties", {}), f.get("geometry", {}).get("coordinates")
+        if pr.get("countrycode", "ET") != "ET" or not xy:
+            continue
+        name = pr.get("name") or pr.get("street") or ""
+        detail = ", ".join(dict.fromkeys(x for x in (pr.get("street"), pr.get("district") or pr.get("locality"),
+                                                      pr.get("city") or pr.get("state")) if x and x != name))
+        places.append({"name": name, "detail": detail, "at": [float(xy[0]), float(xy[1])]})
+    return _unique(places)
+
+
+async def _nominatim(params: dict) -> list[dict]:
     global _last_search
     async with _search_lock:  # Nominatim: one request a second for the whole server
         wait = 1.0 - (time.monotonic() - _last_search)
@@ -99,18 +141,11 @@ async def search_places(
             await asyncio.sleep(wait)
         _last_search = time.monotonic()
         raw = await _get(SEARCH_URL, params)
-
-    seen, places = set(), []
+    places = []
     for x in raw if isinstance(raw, list) else []:
         parts = [t.strip() for t in str(x.get("display_name", "")).split(",")]
-        place = {"name": parts[0], "detail": ", ".join(parts[1:3]), "at": [float(x["lon"]), float(x["lat"])]}
-        k = f"{place['name']}|{place['detail']}"
-        if parts[0] and k not in seen:
-            seen.add(k)
-            places.append(place)
-    result = {"places": places}
-    _remember(key, result)
-    return result
+        places.append({"name": parts[0], "detail": ", ".join(parts[1:3]), "at": [float(x["lon"]), float(x["lat"])]})
+    return _unique(places)
 
 
 @router.get("/api/routes/walk")
