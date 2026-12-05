@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.db import init_db
+from app.security import LimitMiddleware
 from app.routers import alerts, guide, help, navigate, reports, staff, trips, voice
 
 
@@ -20,6 +21,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Mela server", version="0.1.0", lifespan=lifespan)
+# Apply staff-login throttling and API request-size limits before routing requests.
+app.add_middleware(LimitMiddleware)
 
 for r in (alerts, reports, trips, staff, voice, help, guide, navigate):
     app.include_router(r.router)

@@ -13,13 +13,18 @@ def test_tables_created(client):
 
 
 def test_insert_once_ignores_a_resend(client):
-    row = {"id": "a1", "source": "sos", "created_at": "2026-12-05T09:30:00Z"}
+    row = {"id": "insert-once-test", "source": "sos", "at": "2026-12-05T09:30:00Z", "created_at": "2026-12-05T09:30:00Z"}
     with connect() as db:
         assert insert_once(db, "alerts", row) is True
         assert insert_once(db, "alerts", row) is False
-        assert db.execute("SELECT COUNT(*) FROM alerts").fetchone()[0] == 1
+        assert db.execute("SELECT COUNT(*) FROM alerts WHERE id = 'insert-once-test'").fetchone()[0] == 1
 
 
-def test_unbuilt_endpoint_answers_501(client):
-    res = client.post("/api/alerts", json={"source": "sos"})
-    assert res.status_code == 501
+def test_alert_endpoint_accepts_the_current_app_payload(client):
+    res = client.post("/api/alerts", json={
+        "id": "skeleton-sos", "source": "sos", "deviceId": "demo-device",
+        "location": {"lat": 9.01, "lng": 38.76, "accuracy": 20},
+        "at": "2026-12-05T09:30:00Z",
+    })
+    assert res.status_code == 200
+    assert res.json() == {"id": "skeleton-sos"}
