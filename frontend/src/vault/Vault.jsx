@@ -135,9 +135,16 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
         <div className="page-head">
           <h1>{tab === 'records' ? greeting : s[current.title]}</h1>
           {tab === 'records' && (
-            <p className="sub">
-              <Icon name="lock" size={16} /> {s.lockedWithPin}
-            </p>
+            <div className="sub-row">
+              <p className="sub">
+                <Icon name="lock" size={16} /> {s.lockedWithPin}
+              </p>
+              {/* Easy to find: the language is also in Settings, but many would not look there. */}
+              <button type="button" className="lang-btn" aria-label={s.language} aria-expanded={showSettings}
+                onClick={() => setShowSettings(true)}>
+                <Icon name="globe" size={16} /> {LANGS[lang]?.langName}
+              </button>
+            </div>
           )}
         </div>
 
@@ -159,12 +166,17 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
                 <Icon name="close" size={20} />
               </button>
             </div>
-            <label htmlFor="vlang">
-              {s.language}
-              <select id="vlang" value={lang} onChange={(e) => onLang(e.target.value)}>
-                {Object.entries(LANGS).map(([code, v]) => <option key={code} value={code}>{v.langName}</option>)}
-              </select>
-            </label>
+            <div className="settings-lang">
+              <span className="gate-label" id="vlang-label">{s.language}</span>
+              <div className="lang-chips" role="group" aria-labelledby="vlang-label">
+                {Object.entries(LANGS).map(([code, v]) => (
+                  <button key={code} type="button" lang={code} aria-pressed={lang === code}
+                    className={lang === code ? 'lang-chip on' : 'lang-chip'} onClick={() => onLang(code)}>
+                    {v.langName}
+                  </button>
+                ))}
+              </div>
+            </div>
             <label className="check">
               <input
                 type="checkbox"
