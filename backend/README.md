@@ -1,86 +1,79 @@
-# Mela back end
+# Mela backend
 
-FastAPI + SQLite. Every endpoint the app calls already exists and answers **501 "Not built yet"**.
-501 means "try later" to the phone, so it keeps the data and nothing is lost. Build your part,
-replace `not_built(...)`, add tests, and the app starts to work end to end.
+FastAPI and SQLite API for survivor alerts and evidence reports, plus authenticated EWLA and police
+staff endpoints. The survivor app chooses the report recipients; police can read a report only when
+police is included in that saved receiver list.
 
 ## Run
 
-```bash
+~~~powershell
 cd backend
-python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env
-uvicorn app.main:app --reload --port 8000 --no-access-log
-```
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000 --no-access-log
+~~~
 
-- Try every endpoint by hand: **http://localhost:8000/docs**
-- Tests: `python -m pytest -q` (each test gets its own empty database)
-- With the front end running (`cd frontend && npm run dev`), the app's `/api` calls come here.
+The API docs are at http://localhost:8000/docs. Set a long random SECRET_KEY in backend/.env
+before creating a staff account or enabling a deployed staff login. Never commit .env.
 
-## Who builds what
+Create an account from an interactive terminal:
 
-Each person works in their own files, so you rarely touch the same file. Branch: `<name>/<part>`.
+~~~powershell
+cd backend
+.\.venv\Scripts\python.exe create_staff.py
+~~~
 
-| Part | Files in `app/` | Done when |
-|------|-----------------|-----------|
-| **SOS & alerts**, 731 line, security (login, roles, audit) | `routers/alerts.py`, `routers/voice.py`, `security.py` | Hold SOS → alert row + SMS to police number; staff page without token refused |
-| **Reports to EWLA**, partner dashboards | `routers/reports.py`, `routers/staff.py` | Report → app shows "Sent" with a case code; EWLA sees it, police don't |
-| **Check-in** timer + SMS | `routers/trips.py`, `timer.py`, `checkin.py` | Check-in not ended in time → SMS to contacts and police |
-| **Help** places near her, **Ask** guide | `routers/help.py`, `routers/guide.py` | Help → "places near me" comes from our server |
-| **Navigate**: place search, walking routes | `routers/navigate.py` | Navigate works without the phone calling outside servers |
+The script asks for police, ewla, or line; it hashes the password and does not expose a public
+staff registration endpoint. It supports both the original integer staff ID schema and the newer
+text ID schema.
 
-Shared files (`db.py`, `models.py`, `sms.py`, `main.py`): change them in a small pull request of its own and tell the team.
+## Survivor app endpoints
 
-## Folder
+- POST /api/alerts stores an SOS or duress alert and sends the configured police SMS once.
+  Retries with the same id do not create another alert or SMS.
+- POST /api/alerts/cancel marks a known alert cancelled while keeping it in the police queue for
+  accountable safety review.
+- POST /api/reports stores a report, selected receivers, contact preferences, optional linked alert,
+  and evidence metadata; it returns a stable caseCode.
+- POST /api/reports/{reportId}/contact updates safe contact details.
+- POST /api/reports/{reportId}/files/{itemId} accepts raw evidence bytes only when the supplied
+  MIME type, size, and SHA-256 match the submitted metadata. Files are stored under FILES_DIR.
 
-```
-backend/
-  app/
-    main.py        starts the app, creates the tables, includes every router
-    config.py      settings from .env
-    db.py          tables, connect(), insert_once()
-    models.py      the JSON bodies the app sends (names match the front end)
-    sms.py         send_sms(): console now, Android gateway to build
-    stubs.py       not_built(): the 501 placeholder
-    routers/       one file per part (see the table above)
-  tests/           conftest.py (fresh database per test) + one test file per part
-  requirements.txt exact versions
-  .env.example     copy to .env (never commit .env)
-```
+For complete JSON shapes, open /docs or inspect typed request models in app/models.py.
+Report descriptions, contact details, notes, coordinates, and file bytes must never be logged.
 
-## Rules for every endpoint
+## Staff API
 
-1. **Accepted → HTTP 200 with JSON** (at least `{}`). Only answer 2xx **after** the data is saved:
-   2xx means "done" to the phone, and it deletes its copy.
-2. **Accept the same request twice.** The phone resends when it gets no answer. Use the `id` in the body
-   (`insert_once()` in `db.py`). A duplicate gets 200 again, never an error.
-3. Any non-2xx means "try again later" to the phone. Use 4xx/5xx only for real problems.
-4. `deviceId` is a random ID made on the phone, not her name or number. Never ask for her name.
-5. `location` is `null` or `{ "lat": 9.0108, "lng": 38.7613, "accuracy": 20 }`.
-6. **Never log message bodies or phone numbers** (they say what happened to her). Store as little as possible.
-7. Times are ISO 8601 in UTC: `2026-12-05T09:30:00Z`.
+Every route below except login needs Authorization: Bearer <token>. Tokens expire after 12 hours
+and carry the partner role. The server derives access from that role; a query parameter cannot grant
+access to another partner.
 
-## API the app calls
+| Route | Purpose |
+|---|---|
+| POST /api/staff/login | Body {"username":"...","password":"..."}; returns bearer token, partner, and expiresIn. |
+| GET /api/staff/alerts?status=pending&limit=50 | Police alert queue. status is pending, dispatched, closed, or all. |
+| POST /api/staff/alerts/{alertId}/acknowledge | Police only. Body {"unitId":"unit-12"}; assigns the alert to the authenticated dispatcher and unit. |
+| GET /api/staff/alerts/{alertId}/history | Police only. Reads immutable acknowledgement and closure events. |
+| POST /api/staff/alerts/{alertId}/close | Police only. Requires safetyVerified, verificationMethod (survivor_pin or responder), optional verificationReference, and a mandatory cancellationReason. Only the assigned dispatcher may close a dispatched alert. |
+| GET /api/staff/reports?status=new&limit=50 | Partner report queue. Police and EWLA see only reports addressed to their partner. |
+| GET /api/staff/reports/{reportId} | Partner-scoped report detail and evidence metadata. |
+| PATCH /api/staff/reports/{reportId} | Partner-scoped handling decision. Body {"status":"accepted","note":"..."}; status is accepted or closed. |
+| GET /api/staff/files/{itemId} | Downloads evidence only for a parent report addressed to the authenticated partner. |
+| GET /api/staff/trips?phone=... | Police-only lookup over trips already stored by the trip feature. The trip writer is still a separate implementation in this checkout. |
 
-| Endpoint | Body (see `models.py`) | Answer |
-|----------|------------------------|--------|
-| `POST /api/alerts` | `AlertIn`: id, source (`sos`, `duress_pin`), deviceId, location, at | `{ "id" }`; SMS to `POLICE_ALERT_PHONE` |
-| `POST /api/alerts/cancel` | `{ id, at }` | `{}`; keep the alert, mark cancelled, no more SMS |
-| `POST /api/reports` | `ReportIn`: id, receivers, description, items (with sha256), contact, alertId | `{ "caseCode": "MEL-4821" }` |
-| `POST /api/reports/{id}/contact` | `{ contact: { method, phone, safeTime, visitDate, codeWord } }` | `{}` |
-| `POST /api/reports/{id}/files/{itemId}` | raw file bytes; check `sha256(body)` = item's sha256, else 400 | `{}` |
-| `POST /api/trips` | `TripIn`: id, mode, vehicle or place, contacts (max 5), minutes, deadlineAt, lang | `{}` |
-| `POST /api/trips/{id}/extend` | `{ deadlineAt }` → **set** it (not +=) | `{}` |
-| `POST /api/trips/{id}/location` | `{ location }` → last known place | `{}` |
-| `POST /api/trips/{id}/cancel` | `{ duress }`: false → stop, no SMS; true → SMS **now** | `{}` |
-| `POST /api/staff/login` | `{ username, password }` | `{ "token" }` |
-| `GET /api/staff/alerts`, `/reports`, `/reports/{id}`, `/trips`, `/files/{itemId}` | staff token | lists / one item |
-| `GET /api/help/nearby?lat=&lng=` | | places near her |
-| `GET /api/places/search?q=`, `GET /api/routes/walk?from=&to=` | | pass-through to OpenStreetMap |
+Alert closures require an accountable safety-check attestation and reason. The API records the
+dispatcher and timestamp in append-only event history; it cannot independently verify that an
+in-person check occurred. Staff reads, status changes, searches, and evidence downloads are audited.
+An EWLA token cannot read a police-only report, and a police token cannot read an EWLA-only report.
 
-Staff rules: bcrypt passwords, token on every staff request, EWLA staff see only EWLA reports,
-police only police ones, every view and download written to `audit`.
+## Tests
 
-The Check-in timer must **survive a restart**: keep `deadline_at` in the database and check every
-30 seconds for active trips past their deadline.
+From backend/:
+
+~~~powershell
+.\.venv\Scripts\python.exe -m pytest -q
+~~~
+
+Tests use fictional data, console-mode SMS, and a fresh temporary database per test. Some unrelated
+routes in this checkout (trip writing, voice line, help, guide, and navigation) remain stubs.

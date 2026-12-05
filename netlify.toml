@@ -1,0 +1,21 @@
+# Netlify builds the front end from main.
+[build]
+  base = "frontend"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# When the back end is online, forward /api to it (must stay above the /* rule):
+# [[redirects]]
+#   from = "/api/*"
+#   to = "https://YOUR-SERVER.example.com/api/:splat"
+#   status = 200
+#   force = true
+
+# Single-page app: every other path serves index.html.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
