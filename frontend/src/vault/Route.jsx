@@ -18,25 +18,41 @@ const LEAVE_HOUR = { now: null, day: 14, night: 21 };
 const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
 const level = (score) => (score >= 70 ? 'high' : score >= 45 ? 'mid' : 'low');
 
-// Navigate tab: she says where she is (her location, or a place) and where she is going,
-// compares walking routes and taps Navigate for turn-by-turn directions inside Mela.
+// Navigate tab: she says where she is (her location, or a place) and where she is going
+// (a place she types, or a spot she taps on the map), compares walking routes and taps Navigate
+// for turn-by-turn directions inside Mela. Works anywhere OpenStreetMap has streets.
 // The demo area (Arat Kilo → Piassa) also has safety scores; other places show walking time only,
 // because we have no safety data there yet.
+const ADDIS = [38.7578, 9.0300]; // map centre when her location is not known
+
 export default function Route({ s, lang, onKeepAwake }) {
-  const [plan, setPlan] = useState(null); // null = demo area; else { from, to, routes } she searched
+  const [mode, setMode] = useState('start'); // start (just the map) | plan (her routes) | demo (Arat Kilo → Piassa)
+  const [plan, setPlan] = useState(null); // { from, to, routes } she asked for
+  const [pin, setPin] = useState(null); // a spot she tapped on the map: { name, detail, at }
+  const [here, setHere] = useState(null); // her position, only to centre the map (never sent anywhere)
   const [leave, setLeave] = useState('now');
   const [nav, setNav] = useState(null); // id of the route she is navigating
   const [chosen, setChosen] = useState(null);
-  const demo = !plan;
+  const demo = mode === 'demo';
   const hour = LEAVE_HOUR[leave] ?? new Date().getHours();
-  const routes = useMemo(() => (demo ? scoreRoutes(area, hour) : plan.routes), [demo, hour, plan]);
+  const routes = useMemo(() => (demo ? scoreRoutes(area, hour) : mode === 'plan' ? plan.routes : []), [demo, mode, hour, plan]);
   const selected = routes.find((r) => r.id === chosen) ?? routes[0];
-  const mapArea = useMemo(() => (demo ? area : { routes: plan.routes, features: [] }), [demo, plan]);
+  const mapArea = useMemo(() => (demo ? area : { routes, features: [] }), [demo, routes]);
+
+  useEffect(() => {
+    let live = true;
+    getLocation(5000).then((l) => live && l && setHere([l.lng, l.lat])).catch(() => {});
+    return () => { live = false; };
+  }, []);
 
   // Place names: Amharic script for Amharic and Tigrinya, Latin for English and Afaan Oromoo.
   const name = (p) => p.name[lang] ?? (lang === 'ti' ? p.name.am : p.name.en);
-  const from = demo ? name(area.from) : plan.from.name;
-  const to = demo ? name(area.to) : plan.to.name;
+  const from = demo ? name(area.from) : plan?.from.name ?? '';
+  const to = demo ? name(area.to) : plan?.to.name ?? '';
+
+  function pickOnMap(at) {
+    setPin({ name: s.pinnedPlace, detail: `${at[1].toFixed(4)}, ${at[0].toFixed(4)}`, at });
+  }
 
   // While navigating she may not touch the screen for minutes: pause the 60 s idle lock.
   // (The 3-minute PIN check, screen-off, Back, shake and ✕ still lock as usual.)
@@ -56,8 +72,9 @@ export default function Route({ s, lang, onKeepAwake }) {
           s={s}
           lang={lang}
           demo={demo}
-          onPlanned={(p) => { setPlan(p); setChosen(null); }}
-          onDemo={() => { setPlan(null); setChosen(null); }}
+          pin={pin}
+          onPlanned={(p) => { setPlan(p); setMode('plan'); setChosen(null); }}
+          onDemo={() => { setMode('demo'); setChosen(null); }}
         />
 
         {demo && <div className="journey" aria-label={`${from} → ${to}`}>
@@ -83,10 +100,12 @@ export default function Route({ s, lang, onKeepAwake }) {
       </div>
 
       <div className="route-map">
-        <RouteMap s={s} area={mapArea} routes={routes} selected={selected} hour={hour} onSelect={setChosen} from={from} to={to} />
+        <RouteMap s={s} area={mapArea} routes={routes} selected={selected} hour={hour} onSelect={setChosen} from={from} to={to}
+          here={here} pin={pin && (mode !== 'plan' || pin.at !== plan.to.at) ? pin : null} onPick={pickOnMap} />
+        <p className="hint map-tip"><Icon name="pin" size={16} /> {s.tapMapHint}</p>
       </div>
 
-      <div className="route-cards">
+      {routes.length > 0 && <div className="route-cards">
         {!demo && <p className="hint">{s.noSafetyData}</p>}
         <ul className="route-list">
           {routes.map((r, k) => {
@@ -129,13 +148,13 @@ export default function Route({ s, lang, onKeepAwake }) {
           <Icon name="navigate" size={20} /> {s.navigate}
         </button>
         <p className="hint demo-note">{demo ? s.demoArea : s.osmNote}</p>
-      </div>
+      </div>}
     </div>
   );
 }
 
 // "Where are you going?": from her location (or a place she searches) to a place she searches.
-function PlanForm({ s, lang, demo, onPlanned, onDemo }) {
+function PlanForm({ s, lang, demo, pin, onPlanned, onDemo }) {
   const [useHere, setUseHere] = useState(true);
   const [fromQ, setFromQ] = useState('');
   const [toQ, setToQ] = useState('');
@@ -144,6 +163,15 @@ function PlanForm({ s, lang, demo, onPlanned, onDemo }) {
   const [results, setResults] = useState(null); // { field: 'from' | 'to', list }
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+
+  // She tapped the map: that spot is where she is going.
+  useEffect(() => {
+    if (!pin) return;
+    setToPlace(pin);
+    setToQ(pin.name);
+    setResults(null);
+    setError('');
+  }, [pin]);
 
   async function search(field) {
     const q = (field === 'to' ? toQ : fromQ).trim();
@@ -244,7 +272,7 @@ function PlanForm({ s, lang, demo, onPlanned, onDemo }) {
       <button type="submit" className="primary with-icon wide-btn" disabled={busy === 'route'}>
         <Icon name="route" size={20} /> {busy === 'route' ? s.finding : s.findRoutes}
       </button>
-      {!demo && <button type="button" className="link" onClick={onDemo}>{s.showDemo}</button>}
+      {!demo && <button type="button" className="link small-link" onClick={onDemo}>{s.showDemo}</button>}
     </form>
   );
 }
@@ -254,8 +282,10 @@ function PlanForm({ s, lang, demo, onPlanned, onDemo }) {
 const DOT_SIZE = { light: 12, busy: 12, police: 22, incident: 22, start: 18, end: 22 };
 const dot = (cls, html = '') => L.divIcon({ className: `map-dot ${cls}`, html, iconSize: [DOT_SIZE[cls], DOT_SIZE[cls]] });
 
-function RouteMap({ s, area: shown, routes, selected, hour, onSelect, from, to }) {
+function RouteMap({ s, area: shown, routes, selected, hour, onSelect, from, to, here, pin, onPick }) {
   const box = useRef(null);
+  const pickRef = useRef(onPick);
+  pickRef.current = onPick;
   const map = useRef(null);
   const layer = useRef(null);
   const [offline, setOffline] = useState(false);
@@ -269,6 +299,7 @@ function RouteMap({ s, area: shown, routes, selected, hour, onSelect, from, to }
       .on('tileload', () => setOffline(false))
       .addTo(m);
     layer.current = L.layerGroup().addTo(m);
+    m.on('click', (e) => pickRef.current?.([e.latlng.lng, e.latlng.lat])); // tap = "I am going here"
     map.current = m;
     // The map box can change size (PC layout, rotating the phone).
     const resize = new ResizeObserver(() => m.invalidateSize());
@@ -276,16 +307,27 @@ function RouteMap({ s, area: shown, routes, selected, hour, onSelect, from, to }
     return () => { resize.disconnect(); m.remove(); };
   }, []);
 
-  // Show the whole journey whenever a new one is chosen.
+  // Show the whole journey whenever a new one is chosen; with no journey yet, her own area.
   useEffect(() => {
-    map.current.fitBounds(L.latLngBounds(shown.routes.flatMap((r) => r.path.map(([lng, lat]) => [lat, lng]))), { padding: [24, 24] });
-  }, [shown]);
+    if (shown.routes.length) {
+      map.current.fitBounds(L.latLngBounds(shown.routes.flatMap((r) => r.path.map(([lng, lat]) => [lat, lng]))), { padding: [24, 24] });
+    } else {
+      const [lng, lat] = here ?? ADDIS;
+      map.current.setView([lat, lng], here ? 15 : 13);
+    }
+  }, [shown, here]);
 
   // Redraw routes and the features along the chosen one.
   useEffect(() => {
     const g = layer.current;
     g.clearLayers();
     const ll = (p) => p.map(([lng, lat]) => [lat, lng]);
+
+    if (pin) L.marker([pin.at[1], pin.at[0]], { icon: dot('end'), title: pin.name, interactive: false }).addTo(g);
+    if (!selected) {
+      if (here) L.marker([here[1], here[0]], { icon: dot('start'), title: s.myLocation, interactive: false }).addTo(g);
+      return;
+    }
 
     for (const r of routes.filter((x) => x.id !== selected.id)) {
       L.polyline(ll(r.path), { color: '#b6b2ab', weight: 5, opacity: 0.9 })
@@ -308,7 +350,7 @@ function RouteMap({ s, area: shown, routes, selected, hour, onSelect, from, to }
     const ends = selected.path;
     L.marker([ends[0][1], ends[0][0]], { icon: dot('start'), title: from, interactive: false }).addTo(g);
     L.marker([ends.at(-1)[1], ends.at(-1)[0]], { icon: dot('end'), title: to, interactive: false }).addTo(g);
-  }, [shown, routes, selected, hour, onSelect, s, from, to]);
+  }, [shown, routes, selected, hour, onSelect, s, from, to, here, pin]);
 
   return (
     <div className="map-wrap">

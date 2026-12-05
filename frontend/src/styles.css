@@ -1596,3 +1596,7 @@ body:has(.cy) {
   padding: 10px 16px; border-radius: 999px; border: 1px solid rgba(160, 40, 40, 0.35);
   color: #9b2c2c; text-decoration: none; font-weight: 500; white-space: nowrap; display: inline-block; white-space: nowrap; display: inline-block;
 }
+
+/* Navigate: the tip under the map, and the small link to the safety demo. */
+.map-tip { display: flex; align-items: center; gap: 6px; margin: 8px 2px 0; }
+.small-link { font-size: 0.92rem; font-weight: 400; }
