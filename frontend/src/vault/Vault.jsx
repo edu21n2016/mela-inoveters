@@ -9,6 +9,7 @@ import RecoverySettings from '../ui/RecoverySettings.jsx';
 import Records from './Records.jsx';
 import Report from './Report.jsx';
 import SafeTrip from './SafeTrip.jsx';
+import Route from './Route.jsx';
 import Relock from './Relock.jsx';
 import { SosBanner } from '../ui/SosButton.jsx';
 import { startSos, onSosSaved } from '../lib/sos.js';
@@ -20,6 +21,7 @@ const RECHECK_MS = 3 * 60_000; // ask the PIN again every 3 minutes, even while 
 const TABS = [
   { id: 'records', icon: 'home', label: 'tabHome', title: 'vaultTitle' },
   { id: 'report', icon: 'send', label: 'tabReport', title: 'reportTitle' },
+  { id: 'route', icon: 'route', label: 'tabRoute', title: 'routeTitle' },
   { id: 'trip', icon: 'car', label: 'tabTrip', title: 'tripTitle' },
 ];
 
@@ -51,6 +53,7 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
   }, [onKeepAwake]);
   const recordsBusy = useCallback((on) => setBusy('capture', on), [setBusy]);
   const settingsBusy = useCallback((on) => setBusy('recovery', on), [setBusy]);
+  const routeAwake = useCallback((on) => onKeepAwake?.('route', on), [onKeepAwake]);
 
   useEffect(() => {
     const due = () => {
@@ -172,6 +175,7 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
         <div key={tab} className="screen-in">
         {tab === 'records' && <Records {...shared} items={items} setItems={setItems} useLocation={useLocation} unlocked={filesUnlocked} onUnlock={() => setFilesUnlocked(true)} onBusy={recordsBusy} onSos={sos} />}
         {tab === 'report' && <Report {...shared} items={items} />}
+        {tab === 'route' && <Route {...shared} onKeepAwake={routeAwake} />}
         {tab === 'trip' && <SafeTrip {...shared} />}
         </div>
       </main>
