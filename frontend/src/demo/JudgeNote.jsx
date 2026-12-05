@@ -31,7 +31,7 @@ export default function JudgeNote() {
           <span className="judge-brand"><Logo size={40} /><span><b className="wordmark">Mela</b><small>Women's safety, hidden in a calculator</small></span></span>
           <button type="button" className="round settings-x" aria-label="Close" onClick={close}><Icon name="close" size={20} /></button>
         </div>
-        <h2 id="judge-title">For judges: how to open Mela</h2>
+        <h2 id="judge-title">For judges: how to test Mela</h2>
         <ol className="judge-steps">
           <li>
             <strong>Create your account</strong>
@@ -50,7 +50,10 @@ export default function JudgeNote() {
             <span>Tap ✕ or shake the phone.</span>
           </li>
         </ol>
-        <p className="judge-foot">Only on this demo site. The real app shows nothing here.</p>
+        <p className="judge-foot">
+          This note is for testing only and never appears in the real app.
+          There, women learn how to open Mela another way: from EWLA, a health worker or a short private lesson.
+        </p>
         <button type="button" className="primary wide-btn" onClick={close}>Got it</button>
       </div>
     </div>,
