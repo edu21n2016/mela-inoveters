@@ -15,6 +15,8 @@ const JudgeNote = import.meta.env.VITE_DEMO === '1' ? lazy(() => import('./demo/
 const Setup = lazy(() => import('./vault/Setup.jsx'));
 const Recover = lazy(() => import('./vault/Recover.jsx'));
 const Vault = lazy(() => import('./vault/Vault.jsx'));
+// What the emergency PIN opens: an ordinary period tracker, no Mela in it.
+const Cycle = lazy(() => import('./cycle/Cycle.jsx'));
 
 const AUTO_LOCK_MS = 60_000;
 
@@ -168,11 +170,13 @@ export default function App() {
         onCancel={lock}
       />
     );
-  } else if (screen === 'vault' || screen === 'decoy') {
+  } else if (screen === 'decoy') {
+    page = <Cycle lang={lang} onExit={lock} />;
+  } else if (screen === 'vault') {
     page = (
       <Vault
-        cryptoKey={screen === 'vault' ? key : null}
-        decoy={screen === 'decoy'}
+        cryptoKey={key}
+        decoy={false}
         lang={lang}
         onLang={changeLang}
         firstRun={firstRun}

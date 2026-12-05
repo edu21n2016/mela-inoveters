@@ -133,7 +133,7 @@ export const TOPICS = [
     a: [
       'The emergency PIN is a second PIN you choose when you first set up Mela.',
       '• If someone forces you to open Mela, type it instead of your PIN.',
-      '• Mela opens an empty page and silently sends an alert.',
+      '• A simple period tracker (My Cycle) opens instead of Mela, and an alert is sent silently.',
     ],
   },
   {

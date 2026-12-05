@@ -83,6 +83,7 @@ frontend/src/
   route/             walking routes, safety score, turn-by-turn (with tests)
   help/              nearby places and the offline list
   guide/             Ask Mela's answers (with tests)
+  cycle/             My Cycle: the period tracker the emergency PIN opens (with tests)
   demo/              one-time note for judges (only when VITE_DEMO=1)
   i18n/strings.js    every text, in 4 languages
 ```

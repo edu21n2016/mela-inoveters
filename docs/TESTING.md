@@ -202,12 +202,13 @@ Set `window.__melaSosMs = 10000` first so it lasts 10 seconds.
 | K4 | Type "he hit me" | Urgent answer first: SOS, 731, police |
 | K5 | Tap close (✕) | Panel closes; focus returns to the Ask button. (**Esc** is the quick-exit key on a PC: it closes Mela completely, also from here) |
 
-### L. Emergency PIN (empty page)
+### L. Emergency PIN (My Cycle)
 
 | # | Do this | Expected |
 |---|---------|----------|
-| L1 | Open Mela with the **emergency PIN** | Looks like Mela but empty: no files, no reports, no contacts |
-| L2 | Try to save, report or check in there | Looks normal, but nothing is saved and nothing real is sent |
+| L1 | Open with the **emergency PIN** | **My Cycle** opens: a period tracker with a few past periods. No Mela name, logo, SOS or tabs |
+| L2 | Tap "My period started today", tap days, set a nickname | It works and is remembered next time. Her real Mela files, settings and contacts are untouched |
+| L2b | Tap the lock (or shake, Back, Esc) | Back to the calculator |
 | L3 | **(server)** Server running | An alert `duress_pin` arrives silently |
 
 ### M. Languages
