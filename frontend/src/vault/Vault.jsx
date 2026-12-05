@@ -9,6 +9,7 @@ import RecoverySettings from '../ui/RecoverySettings.jsx';
 import Records from './Records.jsx';
 import Report from './Report.jsx';
 import SafeTrip from './SafeTrip.jsx';
+import Help from './Help.jsx';
 import Route from './Route.jsx';
 import Relock from './Relock.jsx';
 import { SosBanner } from '../ui/SosButton.jsx';
@@ -23,6 +24,7 @@ const TABS = [
   { id: 'report', icon: 'send', label: 'tabReport', title: 'reportTitle' },
   { id: 'route', icon: 'route', label: 'tabRoute', title: 'routeTitle' },
   { id: 'trip', icon: 'car', label: 'tabTrip', title: 'tripTitle' },
+  { id: 'help', icon: 'help', label: 'tabHelp', title: 'helpTitle' },
 ];
 
 // The hidden area behind the calculator ("vault" = safe box).
@@ -177,6 +179,7 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
         {tab === 'report' && <Report {...shared} items={items} />}
         {tab === 'route' && <Route {...shared} onKeepAwake={routeAwake} />}
         {tab === 'trip' && <SafeTrip {...shared} />}
+        {tab === 'help' && <Help {...shared} />}
         </div>
       </main>
 
