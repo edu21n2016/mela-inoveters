@@ -4,8 +4,8 @@ import { answer, STARTERS } from '../guide/answers.js';
 import Logo from './Logo.jsx';
 import Icon from './Icon.jsx';
 
-// "Ask Mela": a guide to using the app (PROTOTYPE). Answers come from a list on this phone;
-// nothing she types is sent anywhere or saved. Closing it clears the chat.
+// "Ask Mela" matches app-help topics on this phone; nothing typed is sent or saved.
+// Closing it clears the chat.
 export default function Guide({ s, lang, onClose }) {
   const [chat, setChat] = useState([{ from: 'mela', lines: [s.guideHello] }]);
   const [text, setText] = useState('');
@@ -28,7 +28,7 @@ export default function Guide({ s, lang, onClose }) {
 
   const ask = (q) => {
     if (!q.trim()) return;
-    setChat((c) => [...c, { from: 'her', lines: [q.trim()] }, { from: 'mela', lines: answer(q) }]);
+    setChat((c) => [...c, { from: 'her', lines: [q.trim()] }, { from: 'mela', lines: answer(q, lang) }]);
     setText('');
   };
 
@@ -55,7 +55,7 @@ export default function Guide({ s, lang, onClose }) {
         </div>
 
         <div className="guide-starters" aria-label={s.guideTry}>
-          {STARTERS.map((q) => (
+          {(STARTERS[lang] || STARTERS.en).map((q) => (
             <button key={q} type="button" className="starter" onClick={() => ask(q)}>{q}</button>
           ))}
         </div>
@@ -65,7 +65,7 @@ export default function Guide({ s, lang, onClose }) {
           <input id="guide-q" value={text} onChange={(e) => setText(e.target.value)} placeholder={s.guideAsk} autoComplete="off" />
           <button type="submit" className="guide-send" aria-label={s.guideSend} disabled={!text.trim()}><Icon name="send" size={20} /></button>
         </form>
-        <p className="guide-note">{lang === 'en' ? s.guideNote : `${s.guideNote} ${s.guideEnglish}`}</p>
+        <p className="guide-note">{s.guideNote}</p>
       </div>
     </div>,
     document.body,

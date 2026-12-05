@@ -90,8 +90,10 @@ Tabs: a glass bar at the bottom on phones, a side menu on PC.
   filter chips.
 
 ### Ask (top bar)
-- "Ask Mela" is a guide to using the app. Answers come from a list on the phone (`guide/answers.js`).
-  Nothing she types is sent or saved. **Owned by Dagi.**
+- "Ask Mela" is an offline app-help assistant. It matches supported questions in English, Amharic,
+  Afaan Oromo and Tigrinya, and answers in the question's language. If it cannot identify the
+  question's language, it uses the selected app language (`guide/answers.js`). Nothing she types is
+  sent or saved; unsupported questions get a localized reminder of what it can help with.
 
 ### Settings (gear button)
 - Language, "add my location to evidence", the quick-exit tip, and making a new recovery code.
