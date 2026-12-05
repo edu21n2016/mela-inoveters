@@ -55,6 +55,7 @@ frontend/              React + Vite web app          → see "Code map" below
 backend/               FastAPI server                → backend/README.md (who builds what, API contract)
 .github/workflows/     tests run on every push and pull request
 docs/                  BACKEND.md (API plan), FRONTEND.md (how the app works), TESTING.md (checklist)
+branding/              Mela logo: open door with a candle (SVG for light and dark, previews)
 netlify.toml           how Netlify builds the front end (the live site is on Vercel)
 ```
 
