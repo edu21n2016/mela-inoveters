@@ -1,0 +1,103 @@
+/* Mela styles.
+   - One white palette for the calculator and (later) the private screens,
+     so switching between them never looks suspicious.
+   - Accent: warm flame orange, the same orange as the calculator keys.
+   - Type: Atkinson Hyperlegible (easy to read) + Noto Sans Ethiopic for Amharic and Tigrinya.
+   - Orange surfaces carry dark text; orange text uses --ember for contrast. */
+
+:root {
+  --white: #ffffff;
+  --mist: #f6f5f3;
+  --line: #e8e6e2;
+  --ink: #1c1b1a;
+  --stone: #5f5c57;
+  --flame: #f29d38;
+  --flame-press: #f7c46e;
+  --ember: #9a4a00;
+  font-family: 'Atkinson Hyperlegible', 'Noto Sans Ethiopic', system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink);
+  color-scheme: light;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body { background: var(--white); }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ember); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+
+/* ---------- Calculator ---------- */
+
+.calc {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 20px;
+  height: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 20px 20px calc(24px + env(safe-area-inset-bottom));
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none; /* no "copy" bubble on long-press */
+}
+
+.calc-screen { text-align: right; padding: 0 6px; }
+
+.calc-expr {
+  margin: 0;
+  min-height: 1.5em;
+  font-size: 22px;
+  color: var(--stone);
+  overflow-wrap: anywhere;
+}
+
+.calc-display {
+  display: block;
+  font-size: clamp(48px, 16vw, 84px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.calc-display--sm { font-size: clamp(36px, 11vw, 60px); }
+.calc-display--xs { font-size: clamp(28px, 8vw, 44px); }
+
+.calc-keys {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+
+.calc-key {
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 50%;
+  font-size: clamp(24px, 7.5vw, 32px);
+  background: var(--mist);
+  touch-action: manipulation;
+  transition: background-color 0.12s ease;
+}
+.calc-key--fn { background: #e4e2de; }
+.calc-key--op { background: var(--flame); font-weight: 700; }
+.calc-key--num:active,
+.calc-key--fn:active { background: #d4d1cc; }
+.calc-key--op:active { background: var(--flame-press); }
