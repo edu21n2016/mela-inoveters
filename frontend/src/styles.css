@@ -1411,6 +1411,28 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; 
 .judge-sheet { max-width: 460px; text-align: left; background: rgba(255, 250, 243, 0.96); }
 .judge-sheet p { margin: 8px 0; }
 .judge-steps { margin: 8px 0 12px; padding-left: 22px; display: grid; gap: 10px; line-height: 1.45; }
+.judge-steps li strong { display: block; font-weight: 400; font-size: 17px; }
+.judge-steps li span { color: var(--stone); }
+.judge-steps kbd {
+  display: inline-block; min-width: 1.6em; padding: 0 6px; border-radius: 6px; text-align: center;
+  font: inherit; font-weight: 400; color: var(--ember); background: var(--glow); border: 1px solid rgba(154, 74, 0, 0.18);
+}
+.judge-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.judge-brand { display: flex; align-items: center; gap: 10px; }
+.judge-brand > span { display: grid; line-height: 1.2; }
+.judge-brand .wordmark { font-size: 22px; font-weight: 400; }
+.judge-brand small { font-size: 13px; color: var(--stone); }
+.judge-sheet h2 { font-size: 19px; font-weight: 400; margin: 4px 0 6px; }
+/* After "Got it": a small button to read the steps again (demo site only). */
+.judge-pill {
+  position: fixed; z-index: 40; left: 50%; transform: translateX(-50%);
+  top: calc(10px + env(safe-area-inset-top));
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px 0 8px;
+  border-radius: 999px; border: 1px solid rgba(154, 74, 0, 0.18);
+  background: rgba(255, 246, 234, 0.92); color: var(--ember); font-size: 14px;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.judge-pill:active { transform: translateX(-50%) scale(0.98); }
 
 /* Phones: pop-ups stay glass, but the page behind turns into soft colour, so only the
    pop-up's own text can be read. (On a phone the card covers the page's text directly.) */

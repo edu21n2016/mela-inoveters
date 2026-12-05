@@ -84,7 +84,8 @@ frontend/src/
   help/              nearby places and the offline list
   guide/             Ask Mela's answers (with tests)
   cycle/             My Cycle: the period tracker the emergency PIN opens (with tests)
-  demo/              one-time note for judges (only when VITE_DEMO=1)
+  demo/              "For judges" note on the calculator (only when VITE_DEMO=1: set in frontend/.env.production;
+                     delete that file for a real release)
   i18n/strings.js    every text, in 4 languages
 ```
 
