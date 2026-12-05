@@ -1,128 +1,94 @@
-// Calculator logic, no UI. A real, working calculator: it has to be convincing.
-// State: the text she typed (e.g. "12+3×4"), the last result shown, and the sum that gave it.
+// Pure calculator logic, with no UI and no secret features.
+// The secret entry lives in Calculator.jsx so this stays a plain, testable calculator.
 
-const OPS = ['+', '−', '×', '÷'];
+export const initialCalc = {
+  display: '0', // big number on screen
+  acc: null, // stored left operand
+  op: null, // pending operator: + − × ÷
+  fresh: true, // next digit starts a new number
+  last: '', // finished sum shown after "=", e.g. "7 + 7 ="
+};
 
-export const initialState = { expr: '', result: null, prev: '' };
+const MAX_DIGITS = 12;
 
-const isOp = (ch) => OPS.includes(ch);
-
-// Turn "12+3×4" into tokens: [12, '+', 3, '×', 4]. A leading "−" makes the number negative.
-function tokenize(expr) {
-  const tokens = [];
-  let num = '';
-  for (let i = 0; i < expr.length; i++) {
-    const ch = expr[i];
-    const unaryMinus = ch === '−' && (i === 0 || isOp(expr[i - 1]));
-    if (/[0-9.]/.test(ch) || unaryMinus) {
-      num += unaryMinus ? '-' : ch;
-    } else if (isOp(ch)) {
-      if (num === '' || num === '-') return null;
-      tokens.push(parseFloat(num), ch);
-      num = '';
-    } else if (ch === '%') {
-      if (num === '' || num === '-') return null;
-      num = String(parseFloat(num) / 100);
-    } else {
-      return null;
-    }
-  }
-  if (num === '' || num === '-') return null;
-  tokens.push(parseFloat(num));
-  return tokens;
-}
-
-// × and ÷ before + and −. Returns a number, or null if the expression is not valid.
-export function evaluate(expr) {
-  const tokens = tokenize(expr);
-  if (!tokens || tokens.some((t) => typeof t === 'number' && Number.isNaN(t))) return null;
-
-  const sums = [tokens[0]];
-  for (let i = 1; i < tokens.length; i += 2) {
-    const op = tokens[i];
-    const n = tokens[i + 1];
-    if (op === '×') sums[sums.length - 1] *= n;
-    else if (op === '÷') {
-      if (n === 0) return null;
-      sums[sums.length - 1] /= n;
-    } else sums.push(op === '−' ? -n : n);
-  }
-  const total = sums.reduce((a, b) => a + b, 0);
-  return Number.isFinite(total) ? total : null;
-}
-
-// Round away floating-point noise (0.1+0.2 → 0.3) and keep the display short.
 export function format(n) {
-  if (n === null) return 'Error';
-  const rounded = parseFloat(n.toPrecision(12));
-  const text = String(rounded);
-  return text.length > 14 ? rounded.toExponential(6) : text;
+  if (!Number.isFinite(n)) return 'Error';
+  // Round away floating-point noise (0.1 + 0.2 = 0.30000000000000004).
+  const r = Math.round(n * 1e10) / 1e10;
+  const s = String(r);
+  return s.length > MAX_DIGITS + 2 ? r.toPrecision(MAX_DIGITS).replace(/\.?0+(e|$)/, '$1') : s;
 }
 
-// The part of the expression after the last operator: the number being typed.
-function currentNumber(expr) {
-  const m = expr.match(/−?[0-9.%]*$/);
-  return m ? m[0] : '';
+function compute(a, op, b) {
+  switch (op) {
+    case '+': return a + b;
+    case '−': return a - b;
+    case '×': return a * b;
+    case '÷': return b === 0 ? NaN : a / b;
+    default: return b;
+  }
 }
 
-export function press(state, key) {
-  const { expr, result } = state;
+// The small line above the big number, like a phone calculator: "7 + 7", or "7 + 7 =" after equals.
+export function expression(s) {
+  if (s.op != null && s.acc != null) return `${format(s.acc)} ${s.op}${s.fresh ? '' : ` ${s.display}`}`;
+  return s.last;
+}
 
-  if (key === 'C') return initialState;
+export function pressDigit(s, d) {
+  if (s.display === 'Error') s = initialCalc;
+  if (s.fresh) return { ...s, display: d === '.' ? '0.' : d, fresh: false, last: '' };
+  if (d === '.' && s.display.includes('.')) return s;
+  if (s.display.replace(/[-.]/g, '').length >= MAX_DIGITS) return s;
+  const display = s.display === '0' && d !== '.' ? d : s.display + d;
+  return { ...s, display };
+}
 
-  if (key === '⌫') return { ...initialState, expr: expr.slice(0, -1) };
-
-  if (key === '=') {
-    if (!expr) return state;
-    const value = evaluate(expr);
-    // After "=" the result becomes the new start, so she can keep calculating.
-    return {
-      expr: value === null ? '' : format(value),
-      result: value === null ? 'Error' : format(value),
-      prev: expr + ' =',
-    };
+export function pressOp(s, op) {
+  if (s.display === 'Error') return initialCalc;
+  const cur = parseFloat(s.display);
+  // Chain operations: 2 + 3 + → shows 5
+  if (s.op && !s.fresh) {
+    const result = compute(s.acc, s.op, cur);
+    return { display: format(result), acc: result, op, fresh: true, last: '' };
   }
+  return { ...s, acc: cur, op, fresh: true, last: '' };
+}
 
-  if (/^[0-9]$/.test(key)) {
-    // A digit right after "=" starts a new calculation.
-    const base = result !== null ? '' : expr;
-    if (currentNumber(base) === '0') return { expr: base.slice(0, -1) + key, result: null, prev: '' };
-    return { expr: base + key, result: null, prev: '' };
-  }
+export function pressEquals(s) {
+  if (s.op == null || s.acc == null) return { ...s, fresh: true };
+  const b = parseFloat(s.display);
+  const result = compute(s.acc, s.op, b);
+  return {
+    display: format(result), acc: null, op: null, fresh: true,
+    last: `${format(s.acc)} ${s.op} ${format(b)} =`,
+  };
+}
 
-  if (key === '.') {
-    const base = result !== null ? '' : expr;
-    const cur = currentNumber(base);
-    if (cur.includes('.')) return state;
-    const add = cur === '' || cur === '−' ? '0.' : '.';
-    return { expr: base + add, result: null, prev: '' };
-  }
+export function pressPercent(s) {
+  const n = parseFloat(s.display) / 100;
+  return { ...s, display: format(n), fresh: true };
+}
 
-  if (key === '%') {
-    const cur = currentNumber(expr);
-    if (!cur || cur.endsWith('%') || cur === '−') return state;
-    return { expr: expr + '%', result: null, prev: '' };
-  }
+export function pressSign(s) {
+  if (s.display === '0' || s.display === 'Error') return s;
+  const display = s.display.startsWith('-') ? s.display.slice(1) : '-' + s.display;
+  return { ...s, display };
+}
 
-  if (key === '±') {
-    const cur = currentNumber(expr);
-    if (!cur) return state;
-    const start = expr.length - cur.length;
-    const flipped = cur.startsWith('−') ? cur.slice(1) : '−' + cur;
-    return { expr: expr.slice(0, start) + flipped, result: null, prev: '' };
-  }
+export function pressBackspace(s) {
+  if (s.fresh || s.display === 'Error') return s;
+  const display = s.display.length > 1 && s.display !== '-0' ? s.display.slice(0, -1) : '0';
+  return { ...s, display: display === '-' ? '0' : display };
+}
 
-  if (isOp(key)) {
-    if (!expr) return key === '−' ? { expr: '−', result: null } : state;
-    const last = expr[expr.length - 1];
-    // Pressing a second operator replaces the first.
-    if (isOp(last)) {
-      if (expr.length === 1) return state;
-      return { expr: expr.slice(0, -1) + key, result: null, prev: '' };
-    }
-    if (last === '.') return { expr: expr.slice(0, -1) + key, result: null, prev: '' };
-    return { expr: expr + key, result: null, prev: '' };
-  }
+export const pressClear = () => initialCalc;
 
-  return state;
+// PIN mode keeps what she types as a STRING, not a number, so a PIN like 0123 keeps its 0.
+// 16 digits fit a recovery code (typed on the calculator for "Forgot PIN").
+export const PIN_MAX = 16;
+export function typePin(pin, k) {
+  if (k === '⌫') return pin.slice(0, -1);
+  if (/^[0-9]$/.test(k) && pin.length < PIN_MAX) return pin + k;
+  return pin;
 }

@@ -1,27 +1,27 @@
-// Mela locks the moment its page is hidden (screen off, app switch). One exception: when SHE opens
-// the phone's gallery picker from Mela, the page is hidden too, and locking would throw her out.
-// allowHiddenOnce() lets exactly that one hide pass. It ends when she is back, or after 60 s at most.
+// Mela locks the moment its page is hidden (screen off, app switch). One exception: while
+// SHE opens the phone's gallery picker from Mela, the page is hidden too, and locking then
+// would throw her out. allowHiddenOnce() lets exactly that one hide pass; it ends as soon
+// as she is back (picked a file or cancelled), and after 60 seconds at the latest.
 const MAX_MS = 60_000;
-let allowed = false;
+let allow = false;
 let timer = null;
 
 function end() {
   window.removeEventListener('focus', back);
   clearTimeout(timer);
-  allowed = false;
+  allow = false;
 }
-
 function back() {
   window.removeEventListener('focus', back);
   clearTimeout(timer);
-  timer = setTimeout(end, 500); // the picker's own focus/blur events can arrive a moment later
+  timer = setTimeout(end, 500); // the picker's own focus/blur can arrive a moment later
 }
 
 export function allowHiddenOnce() {
-  allowed = true;
+  allow = true;
   window.addEventListener('focus', back);
   clearTimeout(timer);
   timer = setTimeout(end, MAX_MS);
 }
 
-export const hiddenAllowed = () => allowed;
+export const hiddenAllowed = () => allow;
