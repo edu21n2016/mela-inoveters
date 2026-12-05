@@ -13,7 +13,7 @@ import { dialogFocus } from '../ui/dialogFocus.js';
 export const TYPE_ICON = { photo: 'camera', audio: 'mic', video: 'video', note: 'note' };
 export const TYPE_LABEL = { photo: 'photo', audio: 'voice', video: 'video', note: 'note' };
 
-const CAPTURE = [
+export const CAPTURE = [
   { kind: 'photo', icon: 'camera', label: 'photo' },
   { kind: 'audio', icon: 'mic', label: 'voice' },
   { kind: 'video', icon: 'video', label: 'video' },
@@ -53,10 +53,20 @@ function useObjectUrl(blob) {
   return url;
 }
 
+// Save one capture (photo, voice, video or note) and give back the new item.
+// Emergency-PIN (decoy) mode: the item exists only in memory, never on the phone.
+export async function saveCapture({ kind, payload, cryptoKey, decoy, useLocation }) {
+  const item = kind === 'note'
+    ? await makeItem({ type: 'note', note: payload, withLocation: useLocation })
+    : await makeItem({ type: kind, blob: payload, withLocation: useLocation });
+  if (!decoy) await keep(cryptoKey, item);
+  return item;
+}
+
 // Records tab (FR-2): capture evidence, "Keep this?", and a gallery of kept files.
 // Files stay hidden (logo tiles) until she types her PIN again; then all open until she leaves.
 // This is also the home screen: SOS first, then free legal help, then capture and files.
-export default function Records({ s, lang, cryptoKey, decoy, flash, items, setItems, useLocation, unlocked, onUnlock, onBusy, onSos }) {
+export default function Records({ s, lang, cryptoKey, decoy, flash, items, setItems, useLocation, unlocked, onUnlock, onBusy, onCaptureBusy, onSos }) {
   const [capture, setCapture] = useState(null); // 'photo' | 'audio' | 'video' | 'note'
   const [folder, setFolder] = useState(null); // open folder: 'all' | 'photo' | 'video' | 'audio' | 'note'
   const [asking, setAsking] = useState(null); // { folder } or { item } she tapped while files were locked
@@ -77,10 +87,7 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
   async function captured(kind, payload) {
     setCapture(null);
     try {
-      const item = kind === 'note'
-        ? await makeItem({ type: 'note', note: payload, withLocation: useLocation })
-        : await makeItem({ type: kind, blob: payload, withLocation: useLocation });
-      if (!decoy) await keep(cryptoKey, item);
+      const item = await saveCapture({ kind, payload, cryptoKey, decoy, useLocation });
       setItems((xs) => [item, ...xs]);
       flash(s.saved);
     } catch {
@@ -261,7 +268,7 @@ export default function Records({ s, lang, cryptoKey, decoy, flash, items, setIt
               <h2 id="home-report">{s.homeReportBtn}</h2>
               <button type="button" className="round" aria-label={s.close} onClick={() => setReporting(false)}><Icon name="close" size={20} /></button>
             </header>
-            <ReportFlow s={s} lang={lang} cryptoKey={cryptoKey} decoy={decoy} flash={flash} items={items} compact onDone={() => setReporting(false)} />
+            <ReportFlow s={s} lang={lang} cryptoKey={cryptoKey} decoy={decoy} flash={flash} items={items} setItems={setItems} useLocation={useLocation} onBusy={onCaptureBusy} compact onDone={() => setReporting(false)} />
           </div>
         </div>
       )}

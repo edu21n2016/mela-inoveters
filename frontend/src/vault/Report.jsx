@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { dialogFocus } from '../ui/dialogFocus.js';
 import { createReport, listReports, flushReports, withdrawReport, updateReportContact } from '../lib/reports.js';
-import { TYPE_ICON, TYPE_LABEL, formatDate } from './Records.jsx';
+import { TYPE_ICON, TYPE_LABEL, CAPTURE, formatDate, saveCapture } from './Records.jsx';
+import { PhotoCapture, MediaCapture, NoteCapture } from './Capture.jsx';
 import Icon from '../ui/Icon.jsx';
 import PinSheet from '../ui/PinSheet.jsx';
 import { EWLA_PHONE, pretty } from '../lib/numbers.js';
@@ -15,7 +16,7 @@ const METHODS = ['call', 'sms', 'visit'];
 const today = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD
 
 // Report tab (FR-3): what EWLA is, the report itself, and her earlier reports.
-export default function Report({ s, lang, cryptoKey, decoy, flash, items }) {
+export default function Report({ s, lang, cryptoKey, decoy, flash, items, setItems, useLocation, onCaptureBusy }) {
   const [reports, setReports] = useState([]);
   const receiverName = (r) => (r === 'ewla' ? s.ewla : s.policeStation);
 
@@ -44,7 +45,7 @@ export default function Report({ s, lang, cryptoKey, decoy, flash, items }) {
         </div>
       </section>
 
-      <ReportFlow s={s} lang={lang} cryptoKey={cryptoKey} decoy={decoy} flash={flash} items={items} onReports={setReports} />
+      <ReportFlow s={s} lang={lang} cryptoKey={cryptoKey} decoy={decoy} flash={flash} items={items} setItems={setItems} useLocation={useLocation} onBusy={onCaptureBusy} onReports={setReports} />
 
       {/* My reports: a folder like "My files". Tap → PIN → the reports open below. */}
       {reports.length > 0 && (
@@ -113,11 +114,29 @@ export default function Report({ s, lang, cryptoKey, decoy, flash, items }) {
 //   2. "Thank you" + OPTIONAL: a phone number and a safe time to call.
 // The phone number is asked only after sending, because asking first can scare her away.
 // compact = inside the Home card (one column). onDone = the card can close.
-export function ReportFlow({ s, lang, cryptoKey, decoy, flash, items, compact = false, onDone, onReports }) {
+export function ReportFlow({ s, lang, cryptoKey, decoy, flash, items, setItems, useLocation, onBusy, compact = false, onDone, onReports }) {
   const [form, setForm] = useState(EMPTY);
   const [done, setDone] = useState(null); // { id, sent, to } after sending
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false); // one report per tap, even on slow 2G
+  const [capture, setCapture] = useState(null); // 'photo' | 'audio' | 'video' | 'note': adding a new file
+
+  // While the camera or microphone is on, the 3-minute PIN check waits.
+  useEffect(() => { onBusy?.(Boolean(capture)); }, [capture, onBusy]);
+  useEffect(() => () => onBusy?.(false), [onBusy]);
+
+  // A new file made from the report: saved to My files AND ticked in this report.
+  async function captured(kind, payload) {
+    setCapture(null);
+    try {
+      const item = await saveCapture({ kind, payload, cryptoKey, decoy, useLocation });
+      setItems((xs) => [item, ...xs]);
+      setForm((f) => ({ ...f, itemIds: [...f.itemIds, item.id] }));
+      flash(s.saved);
+    } catch {
+      flash(s.saveFailed, 5000);
+    }
+  }
 
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   const toggle = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
@@ -154,6 +173,14 @@ export function ReportFlow({ s, lang, cryptoKey, decoy, flash, items, compact = 
   const finish = () => { setDone(null); onDone?.(); };
   const overlays = (
     <>
+      {capture && createPortal(
+        <div className="capture-top">
+          {capture === 'photo' && <PhotoCapture s={s} onDone={(b) => captured('photo', b)} onCancel={() => setCapture(null)} />}
+          {(capture === 'audio' || capture === 'video') && <MediaCapture kind={capture} s={s} onDone={(b) => captured(capture, b)} onCancel={() => setCapture(null)} />}
+          {capture === 'note' && <NoteCapture s={s} onDone={(txt) => captured('note', txt)} onCancel={() => setCapture(null)} />}
+        </div>,
+        document.body,
+      )}
       {done && popup(
         <div className="sheet glass thanks-sheet">
           <ThankYou
@@ -200,6 +227,19 @@ export function ReportFlow({ s, lang, cryptoKey, decoy, flash, items, compact = 
           );
         })}
       </div>
+      {/* Add a new file without leaving the report */}
+      {setItems && (
+        <div className="add-new">
+          <span className="add-new-label">{s.addNew}</span>
+          <div className="add-new-row">
+            {CAPTURE.map((c) => (
+              <button key={c.kind} type="button" className="add-chip" onClick={() => setCapture(c.kind)}>
+                <Icon name={c.icon} size={18} /> {s[c.label]}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </fieldset>
   );
   const what = (

@@ -57,6 +57,7 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
   }, [onKeepAwake]);
   const recordsBusy = useCallback((on) => setBusy('capture', on), [setBusy]);
   const settingsBusy = useCallback((on) => setBusy('recovery', on), [setBusy]);
+  const reportBusy = useCallback((on) => setBusy('report-capture', on), [setBusy]);
   const routeAwake = useCallback((on) => onKeepAwake?.('route', on), [onKeepAwake]);
 
   useEffect(() => {
@@ -181,8 +182,8 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
         {/* Never in emergency-PIN mode: a running SOS there would give the empty Mela away. */}
         {!decoy && <SosBanner s={s} />}
         <div key={tab} className="screen-in">
-        {tab === 'records' && <Records {...shared} items={items} setItems={setItems} useLocation={useLocation} unlocked={filesUnlocked} onUnlock={() => setFilesUnlocked(true)} onBusy={recordsBusy} onSos={sos} />}
-        {tab === 'report' && <Report {...shared} items={items} />}
+        {tab === 'records' && <Records {...shared} items={items} setItems={setItems} useLocation={useLocation} unlocked={filesUnlocked} onUnlock={() => setFilesUnlocked(true)} onBusy={recordsBusy} onCaptureBusy={reportBusy} onSos={sos} />}
+        {tab === 'report' && <Report {...shared} items={items} setItems={setItems} useLocation={useLocation} onCaptureBusy={reportBusy} />}
         {tab === 'route' && <Route {...shared} onKeepAwake={routeAwake} />}
         {tab === 'trip' && <SafeTrip {...shared} />}
         {tab === 'help' && <Help {...shared} />}

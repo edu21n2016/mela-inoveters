@@ -1454,3 +1454,14 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; 
   .relock { background: rgba(251, 240, 226, 0.97); }
   .tabs { background: linear-gradient(170deg, #fffaf3, #ffefda); }
 }
+
+/* Report: add a new file without leaving the report */
+.add-new { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--glass-line); }
+.add-new-label { display: block; margin-bottom: 8px; font-size: 14px; color: var(--stone); }
+.add-new-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.add-chip {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 60px; padding: 6px 4px;
+  border-radius: 18px; border: 1px solid rgba(238, 147, 48, 0.4); background: rgba(255, 246, 234, 0.9); color: var(--ink); font-weight: 600; font-size: 13px;
+}
+.add-chip .icon { color: var(--ember); }
+.capture-top .overlay { z-index: 55; }
