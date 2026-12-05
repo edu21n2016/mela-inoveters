@@ -14,13 +14,13 @@ Built for the **BRUH-Enat Women's Tech Innovation Hackathon 2026**, Track 01 (GB
 
 | Part | State |
 |------|-------|
-| Calculator disguise + secret way in | ✅ Done |
-| PIN setup, emergency PIN, recovery code, encryption | ✅ Done |
-| Evidence (photo, voice, video, note) + My files | ⏳ Next |
-| Report to EWLA, Check-in, Navigate, Help, SOS | ⏳ To build |
-| Back end (FastAPI) | 🧱 Skeleton ready: every endpoint answers 501 until its owner builds it |
-| Partner dashboards (EWLA, police) | ⏳ To build |
-| Amharic, Afaan Oromoo, Tigrinya | ⏳ To add |
+| Front end (React web app) | ✅ Done: calculator disguise, PIN + emergency PIN, evidence, SOS, Report, Check-in, Navigate, Help, Ask Mela, 4 languages, works offline |
+| 731 silent line | ✅ Live in the app (`SHORT_CODE_LIVE` in `frontend/src/lib/numbers.js`) |
+| Back end (FastAPI) | 🧱 Being built on team branches (see backend/README.md). Until an endpoint is built, reports stay "Saved on this phone" and alerts wait in the phone's queue |
+| Partner dashboards (EWLA, police) | ⏳ With the back end |
+| Translations | Amharic, Afaan Oromoo and Tigrinya need a check by a native speaker |
+
+Live front end: https://mela-inoveters.vercel.app/ (Vercel deploys every push to `main`).
 
 ---
 
@@ -54,20 +54,36 @@ The grey line shows "No.". First time: press **=** with nothing typed to set up.
 frontend/              React + Vite web app          → see "Code map" below
 backend/               FastAPI server                → backend/README.md (who builds what, API contract)
 .github/workflows/     tests run on every push and pull request
-netlify.toml           how Netlify builds the live front end
+docs/                  BACKEND.md (API plan), FRONTEND.md (how the app works), TESTING.md (checklist)
+netlify.toml           how Netlify builds the front end (the live site is on Vercel)
 ```
 
 ### Code map (front end)
 
 ```
 frontend/src/
-  App.jsx            which screen shows: calculator, setup, Mela; auto-lock and quick exits
-  calculator/        the working calculator and the secret way in
-  vault/             private screens: Setup, Vault (home, tabs)
-  ui/                shared pieces: PIN box with dots
-  lib/               logic only: crypto.js (encryption), pin.js (PINs), db.js (local database)
-  i18n/strings.js    every text the private screens show
+  App.jsx            which screen shows: calculator, setup, forgot PIN, Mela, empty (emergency PIN) page
+  main.jsx           start-up; developer helpers in dev only
   styles.css         all styles (design notes at the top)
+  calculator/        the working calculator and the secret way in (hold + / tap + 3 times)
+  vault/             every private screen:
+                       Setup, Recover (forgot PIN), Vault (frame, tabs, settings),
+                       Records (Home + My files), Capture, Report, SafeTrip (Check-in),
+                       Route + Navigator (Navigate), Help, Relock (PIN every 3 minutes)
+  ui/                shared pieces: icons, PIN box, PIN sheet, SOS button, recovery code, Ask Mela panel
+  lib/               logic only:
+                       crypto.js, pin.js          encryption, PINs, recovery code
+                       db.js, secure.js           local database (IndexedDB), encrypted lists
+                       evidence.js                save files with time, place and seal
+                       reports.js, trips.js, sos.js   talk to the server
+                       outbox.js, api.js          offline queue and requests
+                       privacy.js, motion.js      lock on hide, shake to exit
+                       location.js, numbers.js    place, and every phone number in one place
+  route/             walking routes, safety score, turn-by-turn (with tests)
+  help/              nearby places and the offline list
+  guide/             Ask Mela's answers (with tests)
+  demo/              one-time note for judges (only when VITE_DEMO=1)
+  i18n/strings.js    every text, in 4 languages
 ```
 
 ---
