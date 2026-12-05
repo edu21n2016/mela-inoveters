@@ -100,6 +100,16 @@ CREATE TABLE IF NOT EXISTS sms_count (
     sent  INTEGER NOT NULL DEFAULT 0
 );
 
+-- Who already got a Check-in SMS (alert or all-clear). A retry after a partial failure texts only
+-- the people still missing, never the same person twice. Holds numbers: deleted with the trip data.
+CREATE TABLE IF NOT EXISTS sms_sent (
+    trip_id TEXT NOT NULL,
+    kind    TEXT NOT NULL,              -- alert | safe
+    phone   TEXT NOT NULL,
+    at      TEXT NOT NULL,
+    PRIMARY KEY (trip_id, kind, phone)
+);
+
 -- Append-only police workflow record. It stores accountable process facts; the narrative reason
 -- is required for closure and is never updated in place after a dispatcher submits it.
 CREATE TABLE IF NOT EXISTS alert_events (

@@ -148,16 +148,17 @@ def send_trip_alert(db: sqlite3.Connection, trip_id: str, location: dict | None 
     if location:  # the place she was when she typed the emergency PIN is the newest one
         db.execute("UPDATE trips SET last_lat = ?, last_lng = ?, last_at = ? WHERE id = ?",
                    (location["lat"], location["lng"], now(), trip_id))
+    db.commit()  # let go of the write lock before the slow SMS calls (other requests and the SMS counter need it)
     text = sms_text(trip, location)
     contacts = [c.get("phone") for c in json.loads(trip["contacts_json"] or "[]")]
+    to = [(phone, text) for phone in dict.fromkeys(p for p in contacts if p)]  # each number once, in order
+    if settings.police_alert_phone and settings.police_alert_phone not in contacts:
+        to.append((settings.police_alert_phone, sms_text(trip, location, police=True)))
     try:
-        for phone in dict.fromkeys(p for p in contacts if p):  # each number once, in order
-            send_sms(phone, text)
-        if settings.police_alert_phone and settings.police_alert_phone not in contacts:
-            send_sms(settings.police_alert_phone, sms_text(trip, location, police=True))
+        _send_once(db, trip_id, "alert", to)
     except Exception:
         db.execute("UPDATE trips SET status = 'active', alerted_at = NULL WHERE id = ?", (trip_id,))
-        log.exception("trip alert SMS failed, will retry (trip %s)", trip_id)  # the id only: never the text
+        log.exception("trip alert SMS failed, will retry the missing ones (trip %s)", trip_id)  # the id only
         return False
     # Also on the police/EWLA alert list, like an SOS (source 'trip').
     lat = location["lat"] if location else trip["last_lat"]
@@ -165,6 +166,19 @@ def send_trip_alert(db: sqlite3.Connection, trip_id: str, location: dict | None 
     insert_once(db, "alerts", {"id": f"trip-{trip_id}", "source": "trip", "device_id": trip["device_id"],
                                "lat": lat, "lng": lng, "at": now(), "created_at": now()})
     return True
+
+
+def _send_once(db: sqlite3.Connection, trip_id: str, kind: str, to: list[tuple[str, str]]) -> None:
+    """SMS each (phone, text) that has not had this trip's `kind` SMS yet, and remember each one at once.
+    Raises on the first failure; a retry then texts only the people still missing."""
+    for phone, text in to:
+        if db.execute("SELECT 1 FROM sms_sent WHERE trip_id = ? AND kind = ? AND phone = ?",
+                      (trip_id, kind, phone)).fetchone():
+            continue
+        send_sms(phone, text)
+        db.execute("INSERT OR IGNORE INTO sms_sent (trip_id, kind, phone, at) VALUES (?, ?, ?, ?)",
+                   (trip_id, kind, phone, now()))
+        db.commit()
 
 
 def send_all_clear(db: sqlite3.Connection, trip_id: str) -> bool:
@@ -183,12 +197,14 @@ def send_all_clear(db: sqlite3.Connection, trip_id: str) -> bool:
     t = TEXTS.get(d.get("lang"), TEXTS["en"])
     p = TEXTS.get(settings.police_sms_lang, TEXTS["en"])
     contacts = [c.get("phone") for c in json.loads(trip["contacts_json"] or "[]")]
+    to = [(phone, (t["safe"] if name else t["safe_anon"]).format(
+        name=name, time=time, phone=t["phone"].format(phone=her_phone) if her_phone else ""))
+        for phone in dict.fromkeys(x for x in contacts if x)]
+    if settings.police_alert_phone and settings.police_alert_phone not in contacts:
+        to.append((settings.police_alert_phone, p["p_safe"].format(who=name or p["p_woman"], time=time)))
+    db.commit()  # no write lock held during the SMS calls
     try:
-        for phone in dict.fromkeys(x for x in contacts if x):
-            send_sms(phone, (t["safe"] if name else t["safe_anon"]).format(
-                name=name, time=time, phone=t["phone"].format(phone=her_phone) if her_phone else ""))
-        if settings.police_alert_phone and settings.police_alert_phone not in contacts:
-            send_sms(settings.police_alert_phone, p["p_safe"].format(who=name or p["p_woman"], time=time))
+        _send_once(db, trip_id, "safe", to)
     except Exception:
         db.execute("UPDATE trips SET status = 'alerted' WHERE id = ?", (trip_id,))
         db.commit()  # keep 'alerted' even though the request fails below

@@ -79,7 +79,10 @@ def send_sms(phone: str, text: str) -> bool:
             timeout=15,
         )
         res.raise_for_status()  # not 2xx → error → the Check-in alert is retried 30 s later
-        _count_one()
+        try:
+            _count_one()
+        except Exception:  # the SMS DID go out: a counting problem must never make it look failed (= sent again)
+            print("[SMS gateway] sent, but could not count it for the daily limit", flush=True)
         print("[SMS gateway] sent 1 SMS", flush=True)  # never the number or the text
         return True
     raise ValueError(f"Unknown SMS_MODE: {settings.sms_mode!r} (use console or gateway)")

@@ -179,3 +179,45 @@ def test_new_trip_refused_when_daily_sms_limit_cannot_cover_it(client, monkeypat
     assert client.post("/api/trips", json=trip("lim1")).status_code == 200
     with connect() as db:
         db.execute("DELETE FROM sms_count")
+
+
+def test_gateway_with_daily_limit_texts_each_person_once(client, monkeypatch):
+    """The bug seen live: in gateway mode the SMS counter waited for the trip's write lock,
+    'failed', and the same contact got the Check-in SMS every 30 s. Fictional numbers only."""
+    calls = []
+
+    class Ok:
+        status_code = 200
+        def raise_for_status(self): pass
+
+    monkeypatch.setattr(sms.httpx, "post", lambda url, json, auth, timeout: calls.append(json["phoneNumbers"][0]) or Ok())
+    gw = replace(sms.settings, sms_mode="gateway", sms_gateway_url="https://gateway.test/message", sms_daily_limit=10)
+    monkeypatch.setattr(sms, "settings", gw)
+    monkeypatch.setattr("app.db.settings", replace(gw))  # same database as the test
+    client.post("/api/trips", json=trip())
+    assert timer.check_due_trips() == 1
+    for _ in range(3):
+        assert timer.check_due_trips() == 0
+    assert calls == ["+251911000001", "+251911999999"]  # her contact once, the police once
+    assert row("t1")["status"] == "alerted"
+
+
+def test_partial_failure_retries_only_who_is_missing(client, monkeypatch):
+    sent = []
+    fail_police = {"on": True}
+
+    def fake(phone, text):
+        if phone == "0911999999" and fail_police["on"]:
+            raise RuntimeError("gateway busy")
+        sent.append(phone)
+        return True
+
+    monkeypatch.setattr(checkin, "send_sms", fake)
+    client.post("/api/trips", json=trip())
+    assert timer.check_due_trips() == 0  # police failed: trip goes back to active
+    assert timer.check_due_trips() == 0
+    assert sent == ["0911000001"]  # the contact was NOT texted again on the retry
+    fail_police["on"] = False
+    assert timer.check_due_trips() == 1
+    assert sent == ["0911000001", "0911999999"]
+    assert timer.check_due_trips() == 0
