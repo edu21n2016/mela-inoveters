@@ -48,7 +48,7 @@ Tabs: a glass bar at the bottom on phones, a side menu on PC.
   3. records sound for 3 minutes in the background,
   4. saves the recording encrypted and sends it as a report.
   She can cancel it as a false alarm.
-- **731 silent line**: live; tapping it dials 731. If the line ever stops answering, set `SHORT_CODE_LIVE` to `false` in `lib/numbers.js` and the app shows "Coming soon" instead.
+- **731 silent line**: live. The screen says 731; tapping it dials the demo SIM (`SHORT_CODE_DIAL` in `lib/numbers.js`) until Ethio telecom connects the real short code. If the line ever stops answering, set `SHORT_CODE_LIVE` to `false` and the app shows "Coming soon" instead.
 - **Report to EWLA** opens as a glass pop-up, so she can report without leaving Home.
 - **Capture**: photo, voice, video and written note, all recorded inside Mela, so nothing goes
   to the phone's gallery. Voice and video can use a black "dark screen": the phone looks

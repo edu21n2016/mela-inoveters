@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getLocation } from '../lib/location.js';
 import { getContacts } from '../lib/trips.js';
-import { POLICE, GBV_LINE, EWLA_PHONE, SHORT_CODE, SHORT_CODE_LIVE, pretty } from '../lib/numbers.js';
+import { POLICE, GBV_LINE, EWLA_PHONE, SHORT_CODE, SHORT_CODE_DIAL, SHORT_CODE_LIVE, pretty } from '../lib/numbers.js';
 import { SAMPLE_PLACES, EWLA_PLACE, metres } from '../help/places.js';
 import { nearbyPlaces } from '../help/nearby.js';
 import Icon from '../ui/Icon.jsx';
@@ -129,8 +129,7 @@ export default function Help({ s, lang, cryptoKey }) {
 
   return (
     <>
-      {/* 731 first: for when she cannot speak. No one answers; it records and sends. */}
-      {/* Not live yet (lib/numbers.js): shown as "Coming soon", not a link, so it is never dialled. */}
+      {/* 731 first: for when she cannot speak. The label is 731. The call goes to SHORT_CODE_DIAL. */}
       {(() => {
         const inner = (
           <>
@@ -142,7 +141,7 @@ export default function Help({ s, lang, cryptoKey }) {
           </>
         );
         return SHORT_CODE_LIVE
-          ? <a className="silent-line" href={`tel:${SHORT_CODE}`}>{inner}</a>
+          ? <a className="silent-line" href={`tel:${SHORT_CODE_DIAL}`}>{inner}</a>
           : <div className="silent-line soon">{inner}</div>;
       })()}
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { onSosChange, stopSos } from '../lib/sos.js';
 import { checkPin } from '../lib/pin.js';
-import { SHORT_CODE, SHORT_CODE_LIVE } from '../lib/numbers.js';
+import { SHORT_CODE, SHORT_CODE_DIAL, SHORT_CODE_LIVE } from '../lib/numbers.js';
 import Icon from './Icon.jsx';
 import { dialogFocus } from './dialogFocus.js';
 
@@ -19,7 +19,7 @@ export function Emergency({ s, onSos }) {
       </div>
       <SosHold s={s} onTrigger={onSos} />
       {SHORT_CODE_LIVE ? (
-        <a className="code-note" href={`tel:${SHORT_CODE}`}>
+        <a className="code-note" href={`tel:${SHORT_CODE_DIAL}`}>
           <span className="code-badge"><Icon name="phone" size={18} /> {SHORT_CODE}</span>
           <span>{s.sosCodeNote.replace(/\{code\}/g, SHORT_CODE)}</span>
         </a>

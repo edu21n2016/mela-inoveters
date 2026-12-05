@@ -12,7 +12,7 @@ export const URGENT = {
   a: [
     'If you are in danger now:',
     '• Hold the red SOS button on Home for 3 seconds. Mela goes back to the calculator, records sound for 3 minutes and sends it to the police and EWLA.',
-    "• Coming soon: 731, a number to call from any phone when you can't open the app. Not working yet.",
+    '• Or tap 731 on Home or in Help. The screen says 731. No one answers and you do not need to talk.',
     '• You can also call the police on 991, or the GBV line 7711 (free).',
   ],
 };
@@ -75,9 +75,9 @@ export const TOPICS = [
     q: 'What is 731?',
     k: /731|short code|can'?t speak|cannot speak|silent|call code/i,
     a: [
-      "731 is coming soon. It does not work yet. When it does, it is for when you can't open the app or can't speak.",
-      '• You will call 731 from any phone. No one answers and you do not need to talk.',
-      '• Like SOS, it will record sound for 3 minutes and send it to the police and EWLA.',
+      "731 is for when you can't speak. On Home and in Help the button says 731.",
+      '• Tap it. No one answers and you do not need to talk.',
+      '• Like SOS, it records sound for 3 minutes and sends it to the police and EWLA.',
     ],
   },
   {

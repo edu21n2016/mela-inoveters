@@ -196,10 +196,38 @@ She calls 731 (or, for the demo, a normal phone number), says nothing, and the l
 3. saves the recording with the caller's number and time,
 4. creates an **alert + report** to `["police","ewla"]` (like SOS), with the recording attached,
 5. sends an SMS to the police alert number: "Mela 731 silent call from 09xx… at 10:02. Recording in the dashboard."
+6. if she linked her number to her trusted contacts in the app, sends each of them an SMS:
+   "[Name] called Mela 731 at 10:02 and could not speak. She may be in danger. Call her or police 991."
+
+**How the recording reaches people.** Ethiopia has no voice SMS, so the recording is never sent by SMS,
+and never as a link (a basic phone can't open it, and a link can be forwarded to him):
+
+| Who | Gets | Hears the recording |
+|-----|------|---------------------|
+| Police and EWLA | the SMS in step 5 | in the staff dashboard (3.6) |
+| Her trusted contacts | the SMS in step 6 | later: an automatic call that plays the recording (needs a voice-call provider; the SMS Gateway app can't do it) |
+
+Limits: a call carries **no location**, so the SMS says only who called and when. The server sees only
+her number, so her contacts get an SMS only if she linked her number to them in the app beforehand.
+For the demo: steps 1–6 with the test police number; say "the automatic call is next" in the pitch.
 
 How to connect phone calls to the server: the telephony provider (or the demo phone, see 4.2) calls
 your webhook, for example `POST /api/voice/incoming` when the call starts and
 `POST /api/voice/recording` when the recording is ready. The exact body depends on the provider you choose.
+
+**Built** (`routers/voice.py`). The server does not pick up the phone. The demo phone records for
+3 minutes, then calls these two routes. Both refuse to run unless the header `X-Voice-Secret`
+matches `VOICE_SECRET` in `backend/.env`. An empty secret answers **503**.
+
+| Request | Body | Result |
+|---------|------|--------|
+| `POST /api/voice/incoming` | JSON `{"id", "caller", "at"}` | One `calls` row. The same id twice changes nothing. No SMS. |
+| `POST /api/voice/recording?callId=` | Raw audio bytes. The path stays exactly this, so the 32 MB cap applies. | One alert (`source` `line731`), one report to `["police","ewla"]` with the recording attached, and one SMS. The same bytes again are still one SMS. |
+
+`caller` is digits, optional leading `+`. There is no location. The SMS is
+`Mela 731 silent call from 09… at <at>. Recording in the dashboard.` A recording that arrives
+before its call answers **404**, so the phone keeps it and retries. A different recording for a
+call that was already saved answers **400** and does not replace the file.
 
 > A real short code like **731** must be approved by **Ethio telecom**. For the hackathon demo, use a
 > normal SIM number and say "731" in the pitch.
@@ -220,6 +248,29 @@ Staff log in; she never does. Suggested endpoints (the dashboard pages are a fro
 
 Rules: passwords hashed (`bcrypt`), token on every staff request, **EWLA staff see only EWLA reports**,
 police see only police reports and alerts, and every view/download is written to an **audit log**.
+
+#### Staff security (ready for Tsio)
+
+Turkeet owns `backend/app/security.py`. The login route and the dashboard pages stay in
+`app/routers/staff.py` (Tsio). She never logs in. Call these functions; do not reimplement them.
+
+| Function | What to do |
+|----------|------------|
+| `hash_password(password)` | Store the returned bcrypt string in `staff.password_hash`. The password itself is never stored. |
+| `check_password(password, password_hash)` | On login. If the username does not exist, pass `None` as the hash. It still returns `False`, and it is not faster than a wrong password. |
+| `make_token(staff_id, partner)` | After the password matches. `partner` is `ewla`, `police`, or `line`. Answer `{"token": "<that string>"}`. The token holds the staff id, the partner, and a 12-hour expiry. It holds nothing about her case. If `SECRET_KEY` is empty this raises **503** and staff login does not start. |
+| `staff = Depends(require_staff("ewla"))` | On every staff route. Reads `Authorization: Bearer <token>`. Returns `{"id", "partner"}`. **401** if the token is missing, bad, or expired. **403** if it is a real token for the wrong partner. |
+| `audit(staff_id, action, target_id)` | On every view and every download. One row: who, a short action (`view_report`, `download_file`), the id, the time. Do not pass her description, phone number, or the file. |
+
+Use `staff["partner"]` from `require_staff` for every list and download. Do not trust `?receiver=`.
+An EWLA token that asks for police reports is refused. A file download must also check that this
+partner is one of that report's receivers. `require_staff` cannot know that by itself.
+
+Put a long random `SECRET_KEY` in `backend/.env` (see `.env.example`). Never commit it.
+
+Request limits are already installed in `app/main.py`: login is 10 POSTs a minute per address,
+any other `POST /api` is 60 a minute (an SOS stays open), a JSON body is at most 1 MB, and a file
+or a 731 recording is at most 32 MB.
 
 ### 3.7 Later: places and routes (privacy)
 
