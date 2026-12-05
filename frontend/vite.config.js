@@ -33,7 +33,9 @@ export default defineConfig(({ mode }) => ({
         // Precache the whole app at install time, so it opens offline from the very first install.
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api/], // never serve private API calls from cache
+        navigateFallbackDenylist: [/^\/api/, /^\/staff/], // never serve private API calls from cache
+        // The partner portal (staff.html) is for EWLA and police only: never kept on her phone.
+        globIgnores: ['staff.html', '**/staff-*.js', '**/staff-*.css'],
         // Map pictures for the Route tab: keep the ones she has seen, so the map also shows offline.
         runtimeCaching: [
           {
@@ -50,6 +52,10 @@ export default defineConfig(({ mode }) => ({
       },
     }),
   ],
+  build: {
+    // Two pages: the survivor app (index.html) and the partner portal for EWLA and police (staff.html).
+    rollupOptions: { input: { main: 'index.html', staff: 'staff.html' } },
+  },
   server: {
     // During development, /api calls go to the FastAPI backend.
     proxy: { '/api': 'http://localhost:8000' },

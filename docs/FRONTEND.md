@@ -215,3 +215,18 @@ To start fresh in the browser: DevTools → Application → **Clear site data** 
 PIN and every saved file on that browser).
 
 More test steps are in [TESTING.md](TESTING.md).
+
+## Partner portal (EWLA and police)
+
+A separate page, `frontend/staff.html` (code in `src/staff/`). The survivor's calculator app never
+loads it, and it is not kept in her phone's offline copy.
+
+- **Sign in** with a staff account. Accounts are made on the server only: `cd backend && python create_staff.py`.
+  The sign-in lasts 12 hours and ends when the tab is closed.
+- **Police** see **Alerts** (SOS, emergency PIN, missed Check-in, 731) and **Reports** sent to police.
+  An alert is accepted with the unit sent, then closed only after a safety check, with a reason.
+  New alerts appear by themselves every 20 seconds.
+- **EWLA** see only **Reports** sent to EWLA: what happened, how to reach her (and her safe time),
+  the evidence with time, place and seal, and the history. Accept the case, then close it.
+- The server decides what each partner sees, from the sign-in (backend: `app/routers/staff.py`).
+- Locally: run the back end and `npm run dev`, then open http://localhost:5173/staff.html.

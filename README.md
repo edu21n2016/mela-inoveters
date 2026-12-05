@@ -17,7 +17,7 @@ Built for the **BRUH-Enat Women's Tech Innovation Hackathon 2026**, Track 01 (GB
 | Front end (React web app) | ✅ Done: calculator disguise, PIN + emergency PIN, evidence, SOS, Report, Check-in, Navigate, Help, Ask Mela, 4 languages, works offline |
 | 731 silent line | ✅ Live in the app (`SHORT_CODE_LIVE` in `frontend/src/lib/numbers.js`) |
 | Back end (FastAPI) | 🧱 Being built on team branches (see backend/README.md). Until an endpoint is built, reports stay "Saved on this phone" and alerts wait in the phone's queue |
-| Partner dashboards (EWLA, police) | ⏳ With the back end |
+| Partner dashboards (EWLA, police) | ✅ Portal at `/staff.html` (needs the back end and a staff account: `backend/create_staff.py`) |
 | Translations | Amharic, Afaan Oromoo and Tigrinya need a check by a native speaker |
 
 Live front end: https://mela-inoveters.vercel.app/ (Vercel deploys every push to `main`).
@@ -87,6 +87,7 @@ frontend/src/
   demo/              "For judges" note on the calculator (only when VITE_DEMO=1: set in frontend/.env.production;
                      delete that file for a real release)
   i18n/strings.js    every text, in 4 languages
+  staff/             partner portal for EWLA and police (staff.html): sign in, alerts, reports
 ```
 
 ---
