@@ -14,7 +14,7 @@ import Help from './Help.jsx';
 import Route from './Route.jsx';
 import Relock from './Relock.jsx';
 import { SosBanner } from '../ui/SosButton.jsx';
-import { startSos, onSosSaved } from '../lib/sos.js';
+import { startSos, onSosSaved, getSosNotice, clearSosNotice, onSosNotice } from '../lib/sos.js';
 import { flushReports } from '../lib/reports.js';
 import { getTrip, syncTrip } from '../lib/trips.js';
 
@@ -40,6 +40,8 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
   const [guide, setGuide] = useState(false); // "Ask Mela" offline app-help guide
   const [useLocation, setUseLocation] = useState(true);
   const [toast, setToast] = useState('');
+  const [sosNotice, setSosNotice] = useState(getSosNotice);
+  useEffect(() => onSosNotice(setSosNotice), []);
   const [showTip, setShowTip] = useState(firstRun);
   // Files stay hidden until she types her PIN again. Forgotten when she leaves (Vault unmounts).
   const [filesUnlocked, setFilesUnlocked] = useState(false);
@@ -182,6 +184,17 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
         {/* Never in emergency-PIN mode: a running SOS there would give the empty Mela away. */}
         {!decoy && <SosBanner s={s} />}
         <div key={tab} className="screen-in">
+        {sosNotice && !decoy && (
+          <section className="card sos-check" role="status">
+            <h2>{s.sosCheckTitle}</h2>
+            <p>{(sosNotice.delivered ? s.sosCheckSent : s.sosCheckQueued).replace('{time}',
+              new Date(sosNotice.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</p>
+            <div className="sos-check-actions">
+              <button type="button" className="primary" onClick={clearSosNotice}>{s.sosCheckSafe}</button>
+              <a className="sos-call" href="tel:991">{s.sosCheckCall}</a>
+            </div>
+          </section>
+        )}
         {tab === 'records' && <Records {...shared} items={items} setItems={setItems} useLocation={useLocation} unlocked={filesUnlocked} onUnlock={() => setFilesUnlocked(true)} onBusy={recordsBusy} onCaptureBusy={reportBusy} onSos={sos} />}
         {tab === 'report' && <Report {...shared} items={items} setItems={setItems} useLocation={useLocation} onCaptureBusy={reportBusy} />}
         {tab === 'route' && <Route {...shared} onKeepAwake={routeAwake} />}

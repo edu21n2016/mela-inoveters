@@ -13,11 +13,25 @@ import { createReport, flushReports } from './reports.js';
 import { getLocation } from './location.js';
 import { deviceId } from './device.js';
 import { send } from './outbox.js';
+import { getOutbox } from './db.js';
 
 export const SOS_MS = 3 * 60_000;
 const MIMES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
 
 let state = null; // { endsAt, stop } while recording
+// After an SOS, Mela asks "Are you OK?" the next time she opens it (never on the calculator).
+// Kept in memory only: nothing on the phone's storage says an SOS happened.
+let notice = null; // { at, delivered }
+const noticeListeners = new Set();
+export const getSosNotice = () => notice;
+export function clearSosNotice() {
+  notice = null;
+  noticeListeners.forEach((fn) => fn(null));
+}
+export function onSosNotice(fn) {
+  noticeListeners.add(fn);
+  return () => noticeListeners.delete(fn);
+}
 let sendIt = true; // false when she chose "Don't send" (with her PIN)
 const listeners = new Set();
 const savedListeners = new Set();
@@ -44,7 +58,15 @@ export async function startSos(key, { decoy = false, description = 'SOS: automat
   const sosId = crypto.randomUUID();
   const location = await getLocation(3000);
   // 1. Silent alert straight away: help is on the way even before the recording ends.
-  send('/api/alerts', { id: sosId, source: 'sos', deviceId: await deviceId(), location, at: new Date().toISOString() });
+  notice = { at: Date.now(), delivered: false };
+  send('/api/alerts', { id: sosId, source: 'sos', deviceId: await deviceId(), location, at: new Date().toISOString() })
+    .then(getOutbox)
+    .then((left) => {
+      // Still in the queue = not delivered yet (offline or server busy): it is retried by itself.
+      if (notice && !left.some((m) => m.body?.id === sosId)) notice = { ...notice, delivered: true };
+      noticeListeners.forEach((fn) => fn(notice));
+    })
+    .catch(() => {});
 
   let stream;
   try {

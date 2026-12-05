@@ -27,7 +27,7 @@ services:
         value: "10"
       - key: POLICE_SMS_LANG
         value: am
-      - key: SMS_GATEWAY_URL        # the SMS app's Cloud Server: https://api.sms-gate.app/3rdparty/v1/messages
+      - key: SMS_GATEWAY_URL        # the SMS app's Cloud Server: https://api.sms-gate.app/3rdparty/v1/message (singular: /messages gives 404)
         sync: false
       - key: SMS_GATEWAY_USER
         sync: false

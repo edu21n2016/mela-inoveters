@@ -1586,3 +1586,13 @@ body:has(.cy) {
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .cy-card { background: #fff0f4; }
 }
+
+/* After an SOS: "Are you OK?" — shown only inside Mela, never on the calculator. */
+.sos-check { margin-bottom: 16px; }
+.sos-check h2 { margin: 0 0 6px; font-size: 1.15rem; font-weight: 600; }
+.sos-check p { margin: 0 0 12px; line-height: 1.45; font-weight: 400; }
+.sos-check-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.sos-check-actions .sos-call {
+  padding: 10px 16px; border-radius: 999px; border: 1px solid rgba(160, 40, 40, 0.35);
+  color: #9b2c2c; text-decoration: none; font-weight: 500; white-space: nowrap; display: inline-block; white-space: nowrap; display: inline-block;
+}
