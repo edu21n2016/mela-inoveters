@@ -7,6 +7,8 @@ import { startOutbox } from './lib/outbox.js';
 import { sendDuressAlert } from './lib/alerts.js';
 import { shakeDetector } from './lib/motion.js';
 
+// Demo site only: a one-time note for judges (not in a real release build).
+const JudgeNote = import.meta.env.VITE_DEMO === '1' ? lazy(() => import('./demo/JudgeNote.jsx')) : null;
 
 // The private screens load only after a PIN opens them: the first download is just the
 // calculator (fast on 2G), and it contains no Mela text.
@@ -182,6 +184,7 @@ export default function App() {
   if (!page) return (
     <>
       <Calculator onSecret={onSecret} />
+      {JudgeNote && <Suspense fallback={null}><JudgeNote /></Suspense>}
     </>
   );
   return <Suspense fallback={<div className="shell" />}>{page}</Suspense>;

@@ -5,6 +5,7 @@ import { loadAll } from '../lib/evidence.js';
 import { getMeta, setMeta } from '../lib/db.js';
 import Icon from '../ui/Icon.jsx';
 import Logo from '../ui/Logo.jsx';
+import Guide from '../ui/Guide.jsx';
 import RecoverySettings from '../ui/RecoverySettings.jsx';
 import Records from './Records.jsx';
 import Report from './Report.jsx';
@@ -36,6 +37,7 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
   const [tab, setTab] = useState('records');
   const [items, setItems] = useState([]); // kept evidence, decrypted in memory only while open
   const [showSettings, setShowSettings] = useState(false);
+  const [guide, setGuide] = useState(false); // "Ask Mela" app guide (prototype)
   const [useLocation, setUseLocation] = useState(true);
   const [toast, setToast] = useState('');
   const [showTip, setShowTip] = useState(firstRun);
@@ -115,6 +117,9 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
         <header className="topbar">
           <span className="brand"><Logo size={30} /><span className="wordmark">Mela</span></span>
           <div className="bar-actions">
+            <button type="button" className="ask-btn" onClick={() => setGuide(true)}>
+              <Icon name="chat" size={18} /> {s.guideBtn}
+            </button>
             <button type="button" ref={gearRef} className="round" aria-label={s.settings} aria-expanded={showSettings} onClick={() => setShowSettings((v) => !v)}>
               <Icon name="gear" size={22} />
             </button>
@@ -141,6 +146,7 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
           </div>
         )}
 
+        {guide && <Guide s={s} lang={lang} onClose={() => setGuide(false)} />}
 
         {showSettings && (
           <section className="group form">
