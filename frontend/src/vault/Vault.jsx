@@ -37,7 +37,7 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
   const [tab, setTab] = useState('records');
   const [items, setItems] = useState([]); // kept evidence, decrypted in memory only while open
   const [showSettings, setShowSettings] = useState(false);
-  const [guide, setGuide] = useState(false); // "Ask Mela" app guide (prototype)
+  const [guide, setGuide] = useState(false); // "Ask Mela" offline app-help guide
   const [useLocation, setUseLocation] = useState(true);
   const [toast, setToast] = useState('');
   const [showTip, setShowTip] = useState(firstRun);
