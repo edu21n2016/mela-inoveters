@@ -24,7 +24,7 @@ export default function JudgeNote() {
   }
 
   return createPortal(
-    <div className="sheet-backdrop center" role="dialog" aria-modal="true" aria-labelledby="judge-title" ref={dialogFocus}
+    <div className="sheet-backdrop center judge-backdrop" role="dialog" aria-modal="true" aria-labelledby="judge-title" ref={dialogFocus}
       onKeyDown={(e) => e.key === 'Escape' && close()}>
       <div className="sheet glass judge-sheet">
         <div className="judge-head">
@@ -35,26 +35,22 @@ export default function JudgeNote() {
         <ol className="judge-steps">
           <li>
             <strong>Create your account</strong>
-            <span>Tap <kbd>+</kbd> three times, then <kbd>=</kbd>. Choose a PIN and an emergency PIN.</span>
+            <span>Tap <kbd>+</kbd> 3 times, then <kbd>=</kbd></span>
           </li>
           <li>
             <strong>Open Mela</strong>
-            <span>Tap <kbd>+</kbd> three times. When the small grey line shows <kbd>No.</kbd>, type your PIN and press <kbd>=</kbd>.</span>
+            <span>Tap <kbd>+</kbd> 3 times. You see <kbd>No.</kbd> Type your PIN, then <kbd>=</kbd></span>
           </li>
           <li>
             <strong>Emergency PIN</strong>
-            <span>Type it instead of your PIN: a simple period tracker (My Cycle) opens, and a silent alert goes out.</span>
-          </li>
-          <li>
-            <strong>Try Check-in</strong>
-            <span>Add your own phone number as the contact and pick <b>5 min (test)</b>: the SMS arrives in about 5 minutes.</span>
+            <span>Opens a period tracker and sends a silent alert.</span>
           </li>
           <li>
             <strong>Hide Mela</strong>
-            <span>Tap ✕ or shake the phone: you are back on the calculator.</span>
+            <span>Tap ✕ or shake the phone.</span>
           </li>
         </ol>
-        <p className="hint">Only on this demo site. In the real app the calculator shows nothing about Mela.</p>
+        <p className="judge-foot">Only on this demo site. The real app shows nothing here.</p>
         <button type="button" className="primary wide-btn" onClick={close}>Got it</button>
       </div>
     </div>,
