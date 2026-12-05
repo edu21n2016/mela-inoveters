@@ -111,3 +111,28 @@ export async function isRecoveryCode(code) {
     return false;
   }
 }
+
+export const hasRecoveryCode = async () => Boolean(await getMeta('codeBox'));
+
+// Settings: her PIN → { code, save } (or null if the PIN is wrong). The new code replaces the old
+// one only when she calls save() ("I wrote it down"); until then the old code keeps working.
+export async function makeRecoveryCode(pin) {
+  if (await isWaiting()) return null;
+  let raw;
+  try {
+    raw = await unlock(await keyFromSecret(pin, await getMeta('salt')), await getMeta('pinBox'));
+  } catch {
+    await countWrong();
+    return null;
+  }
+  const code = newCode();
+  const save = async () => {
+    const codeSalt = randomBytes(16);
+    await setMeta('codeBox', await lock(await keyFromSecret(code, codeSalt), raw));
+    await setMeta('codeSalt', codeSalt);
+  };
+  return { code, save };
+}
+
+// Emergency-PIN mode: a code that looks real but is never saved.
+export const fakeRecoveryCode = () => newCode();

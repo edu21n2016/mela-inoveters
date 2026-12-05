@@ -146,8 +146,10 @@ export default function App() {
         cryptoKey={screen === 'vault' ? key : null}
         decoy={screen === 'decoy'}
         lang={lang}
+        onLang={changeLang}
         firstRun={firstRun}
         onExit={lock}
+        onKeepAwake={setKeepAwake}
       />
     );
   }

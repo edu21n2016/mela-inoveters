@@ -39,3 +39,8 @@ export const setMeta = (key, value) => run('meta', 'readwrite', (s) => s.put(val
 export async function wipeAll() {
   for (const store of ['meta', 'items', 'outbox']) await run(store, 'readwrite', (s) => s.clear());
 }
+
+// Evidence: each record is { id, meta: box, blob?: box } (both encrypted with the vault key).
+export const putItem = (record) => run('items', 'readwrite', (s) => s.put(record));
+export const getAllItems = () => run('items', 'readonly', (s) => s.getAll());
+export const deleteItem = (id) => run('items', 'readwrite', (s) => s.delete(id));
