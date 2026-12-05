@@ -272,10 +272,11 @@ Request limits are already installed in `app/main.py`: login is 10 POSTs a minut
 any other `POST /api` is 60 a minute (an SOS stays open), a JSON body is at most 1 MB, and a file
 or a 731 recording is at most 32 MB.
 
-### 3.7 Later: places and routes (privacy)
+### 3.7 Places and routes (privacy) ✅
 
-Today Navigate calls OpenStreetMap's public servers directly (`frontend/src/route/routing.js`).
-Later add two pass-through endpoints so outside servers never see her:
+Navigate asks our server first (`frontend/src/route/routing.js`), so outside servers never see her phone.
+Only if our server cannot answer does the phone call OpenStreetMap itself (her position is still blurred).
+Built in `backend/app/routers/navigate.py` (1 Nominatim request a second, 10-minute cache, nothing logged):
 
 - `GET /api/places/search?q=Piassa&lat=9.01&lng=38.76` → forwards to Nominatim, returns the same list
 - `GET /api/routes/walk?from=38.76,9.01&to=38.75,9.03` → forwards to the OSRM foot router
