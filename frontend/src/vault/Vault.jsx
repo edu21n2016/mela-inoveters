@@ -8,16 +8,19 @@ import Logo from '../ui/Logo.jsx';
 import RecoverySettings from '../ui/RecoverySettings.jsx';
 import Records from './Records.jsx';
 import Report from './Report.jsx';
+import SafeTrip from './SafeTrip.jsx';
 import Relock from './Relock.jsx';
 import { SosBanner } from '../ui/SosButton.jsx';
 import { startSos, onSosSaved } from '../lib/sos.js';
 import { flushReports } from '../lib/reports.js';
+import { getTrip, syncTrip } from '../lib/trips.js';
 
 const RECHECK_MS = 3 * 60_000; // ask the PIN again every 3 minutes, even while she is using Mela
 
 const TABS = [
   { id: 'records', icon: 'home', label: 'tabHome', title: 'vaultTitle' },
   { id: 'report', icon: 'send', label: 'tabReport', title: 'reportTitle' },
+  { id: 'trip', icon: 'car', label: 'tabTrip', title: 'tripTitle' },
 ];
 
 // The hidden area behind the calculator ("vault" = safe box).
@@ -70,6 +73,7 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
     // Reports and a Check-in waiting for internet go out now, and again when the internet returns.
     const retry = () => {
       flushReports(cryptoKey).catch(() => {});
+      getTrip(cryptoKey).then((trip) => syncTrip(cryptoKey, trip)).catch(() => {});
     };
     retry();
     window.addEventListener('online', retry);
@@ -168,6 +172,7 @@ export default function Vault({ cryptoKey, decoy, lang, onLang, firstRun, onExit
         <div key={tab} className="screen-in">
         {tab === 'records' && <Records {...shared} items={items} setItems={setItems} useLocation={useLocation} unlocked={filesUnlocked} onUnlock={() => setFilesUnlocked(true)} onBusy={recordsBusy} onSos={sos} />}
         {tab === 'report' && <Report {...shared} items={items} />}
+        {tab === 'trip' && <SafeTrip {...shared} />}
         </div>
       </main>
 
